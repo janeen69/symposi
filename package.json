@@ -65,6 +65,7 @@
     "@angular/forms": "~22.2.0",
     "@angular/platform-browser": "~22.2.0",
     "@angular/router": "~22.2.0",
+    "@angular/service-worker": "~22.2.0",
     "@ionic/angular": "^9.0.15",
     "drizzle-orm": "^0.45.4",
     "ionicons": "^8.1.1",
