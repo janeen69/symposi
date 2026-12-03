@@ -13,3 +13,6 @@ CLAUDE.local.md
 
 # Reference Docs for older apps
 docs/reference/
+# Supabase local
+supabase/.branches/
+supabase/.temp/

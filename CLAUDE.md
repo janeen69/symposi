@@ -14,14 +14,16 @@ The service-admin app lives in a separate private repo.
 
 ## Commands
 
-<!-- Confirm these once setup-monorepo is done -->
-- Start local backend: `npx supabase start`
-- Serve an app: `npx nx serve attendee` / `npx nx serve manage`
-- Generate a migration after schema edits: `npx drizzle-kit generate` (then review the SQL)
-- Apply migrations locally: `npx supabase db reset`
+Confirmed working (database layer):
+- Start local backend: `npx supabase start` (needs Docker)
+- Generate a migration after schema edits: `npm run db:generate` (then review the SQL). Migrations are written to `supabase/migrations`, not `packages/db`, because that is where `supabase db reset` reads them. Hand-written SQL (functions, triggers): `npx drizzle-kit generate --custom --name=<name> --config packages/db/drizzle.config.ts`
+- Apply migrations and seed locally: `npm run db:reset`
 - Regenerate DB types: `npm run db:types`
-- Tests: `npx nx affected -t lint test` · RLS: `npx supabase test db` · e2e: `npx nx e2e attendee-e2e`
-- Before saying a task is done: lint, unit tests and `supabase test db` must pass.
+- RLS / isolation tests: `npm run db:test` (pgTAP, runs against the local stack)
+- Unit tests: `npm run test:unit` · typecheck: `npm run typecheck` · service_role check: `npm run check:service-role`
+
+Not set up yet (no Nx workspace or apps exist): `npx nx serve attendee|manage`, `npx nx affected -t lint test`, `npx nx e2e attendee-e2e`.
+- Before saying a task is done: unit tests, typecheck, `check:service-role` and `db:test` must pass (plus lint once Nx exists).
 
 ## Never
 

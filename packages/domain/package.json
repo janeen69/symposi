@@ -1,0 +1,8 @@
+{
+  "name": "@symposi/domain",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared types, enums and validation for Symposi",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}
