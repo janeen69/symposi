@@ -20,3 +20,5 @@ export const PARTICIPANT_ROLES = ['attendee', 'speaker'] as const satisfies read
 export const SPONSOR_ROLES = ['team_lead', 'marketing_lead', 'booth_staff'] as const;
 export type SponsorRole = (typeof SPONSOR_ROLES)[number];
 export * from './labels/auth';
+export * from './labels/labels';
+export * from './labels/registry';

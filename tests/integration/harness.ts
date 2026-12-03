@@ -141,6 +141,14 @@ export async function makeEvent(status = 'live') {
   return { orgId, eventId };
 }
 
+/** A second event in an existing organisation (a "sibling"). */
+export async function makeEventIn(orgId: string, status = 'live') {
+  const eventId = randomUUID();
+  await sql`insert into public.events (id, organisation_id, slug, name, status, start_date, end_date, timezone)
+            values (${eventId}, ${orgId}, ${'ev-' + eventId.slice(0, 8)}, 'Sibling event', ${status}, '2027-01-01', '2027-01-02', 'UTC')`;
+  return { orgId, eventId };
+}
+
 export async function addMembership(orgId: string, eventId: string, who: { userId: string } | { email: string }, roles: string[]) {
   const userId = 'userId' in who ? who.userId : null;
   const email = 'email' in who ? who.email : null;
@@ -190,4 +198,23 @@ export function totp(secret: string, stepOffset = 0): string {
 export async function signInAgain(email: string): Promise<Person> {
   await ageSignInCode(email);
   return signInWithCode(email);
+}
+
+// ---- label-oriented people ----------------------------------------------------------
+
+/** Someone with `roles` in the event, signed in at AAL1 (no MFA). */
+export async function memberOf(orgId: string, eventId: string, roles: string[]): Promise<Person> {
+  const person = await signInWithCode();
+  await addMembership(orgId, eventId, { userId: person.userId }, roles);
+  return person;
+}
+
+/** An organiser of the event whose session has reached AAL2 (a TOTP factor enrolled and confirmed). */
+export async function organiserAal2(orgId: string, eventId: string, roles: string[] = ['organiser_editor']): Promise<Person> {
+  const person = await memberOf(orgId, eventId, roles);
+  const enrolment = await person.auth.enrolTotp();
+  if (!enrolment.ok) throw new Error('enrolment failed');
+  const confirmed = await person.auth.verifyTotp(enrolment.value.factorId, totp(enrolment.value.secret));
+  if (!confirmed.ok) throw new Error('TOTP confirmation failed');
+  return person;
 }

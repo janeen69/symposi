@@ -34,7 +34,7 @@ Not set up yet (no Nx workspace or apps exist): `npx nx serve attendee|manage`, 
 - Never edit a migration that has already been committed. Write a new one.
 - Never import one app from another; shared code goes in `packages/`.
 - Never call Supabase from components directly; use `packages/data-access`.
-- Never hard-code attendee-facing text; add a label key with an English default.
+- Never hard-code attendee-facing text; register a label key with an English default in `packages/domain` (how: `packages/labels/CLAUDE.md`).
 - Never store images in Postgres; use Supabase Storage.
 - Never commit secrets or `.env*` files. This repo is public.
 
@@ -43,4 +43,8 @@ Not set up yet (no Nx workspace or apps exist): `npx nx serve attendee|manage`, 
 - `packages/db`: Drizzle schema, RLS policies, migrations (see its CLAUDE.md)
 - `supabase/functions`: Edge Functions (Deno); the only place privileged access is allowed
 - `supabase/tests`: pgTAP isolation tests; every table needs them
+- `packages/domain`: shared constants and types, the label registry and override validation (no dependencies, safe for browsers)
+- `packages/labels`: resolves attendee-facing text for one event (registry defaults plus per-event overrides) and the Transloco-compatible loader
+- `packages/data-access`: typed supabase-js repositories, the ONLY way apps touch data (see `LabelsRepository`)
+- `packages/auth`: sign-in, MFA and secondary-email verification client
 - `packages/offline`: Dexie, sync and outbox (attendee app only)

@@ -18,7 +18,7 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > packages/db/src/database.types.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "tsx --test packages/domain/src/index.test.ts packages/auth/src/*.test.ts supabase/functions/_shared/email-code.test.ts supabase/functions/_shared/resend-mailer.test.ts",
+    "test:unit": "tsx --test packages/domain/src/*.test.ts packages/auth/src/*.test.ts packages/labels/src/*.test.ts packages/data-access/src/*.test.ts supabase/functions/_shared/email-code.test.ts supabase/functions/_shared/resend-mailer.test.ts",
     "check:service-role": "node scripts/check-service-role.mjs",
     "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts"
   },

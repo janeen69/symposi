@@ -1,0 +1,11 @@
+{
+  "name": "@symposi/labels",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Resolves attendee-facing text for one event: registry defaults plus per-event overrides, and a Transloco-compatible loader",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@symposi/domain": "*"
+  }
+}

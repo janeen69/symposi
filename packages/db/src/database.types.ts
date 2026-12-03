@@ -57,6 +57,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"event_labels": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"key": string,"organisation_id": string,"updated_at": string,"updated_by": string | null,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"key": string,"organisation_id": string,"updated_at"?: string,"updated_by"?: string | null,"value": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"key"?: string,"organisation_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"value"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_labels_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    }
+                  ]
                 },"event_memberships": {
                   Row: {
                     "anonymised_at": string | null,"attendee_type_id": string | null,"created_at": string,"email": string | null,"event_id": string,"id": string,"organisation_id": string,"roles": (string)[],"updated_at": string,"user_id": string | null
