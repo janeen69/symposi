@@ -1,11 +1,24 @@
 import type { Page } from '@playwright/test';
-import { signInCode, sql, uniqueEmail, waitForMail } from '../tests/integration/harness';
+import { signInCode, signInWithCode, sql, uniqueEmail, waitForMail } from '../tests/integration/harness';
 
 export const DEMO_ORG = '00000000-0000-0000-0000-00000000d000';
 export const DEMO_EVENT = '00000000-0000-0000-0000-00000000d001';
 
+/**
+ * A live event must keep at least one linked organiser owner (a database guard, which we never bypass), and the
+ * seed's owner is only an unlinked invitation. So tests that add and remove an organiser first make sure a
+ * permanent "keeper" owner exists. It lives in the local dev database until the next `npm run db:reset`.
+ */
+async function ensureKeeperOwner() {
+  const [row] = await sql`select 1 as present from public.event_memberships where event_id = ${DEMO_EVENT} and user_id is not null and 'organiser_owner' = any(roles) limit 1`;
+  if (row) return;
+  const keeper = await signInWithCode('e2e-keeper@example.test');
+  await sql`insert into public.event_memberships (organisation_id, event_id, user_id, roles) values (${DEMO_ORG}, ${DEMO_EVENT}, ${keeper.userId}, ${['organiser_owner']}) on conflict do nothing`;
+}
+
 /** A fresh address with an unlinked membership of the demo event; signing in with it links the membership. */
 export async function newMember(role: 'attendee' | 'organiser_owner'): Promise<string> {
+  if (role === 'organiser_owner') await ensureKeeperOwner();
   const email = uniqueEmail(`e2e-${role}`);
   await sql`insert into public.event_memberships (organisation_id, event_id, email, roles) values (${DEMO_ORG}, ${DEMO_EVENT}, ${email}, ${[role]})`;
   return email;

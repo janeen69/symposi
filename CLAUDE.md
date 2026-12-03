@@ -24,8 +24,12 @@ Confirmed working (database layer):
 - Edge Functions (auth email proof): `npx supabase functions serve` in a second terminal (copy the `.env.example` files first, see `packages/auth/CLAUDE.md`)
 - Integration tests (real stack, Mailpit and functions running): `npm run test:integration`
 
-Not set up yet (no Nx workspace or apps exist): `npx nx serve attendee|manage`, `npx nx affected -t lint test`, `npx nx e2e attendee-e2e`.
-- Before saying a task is done: unit tests, typecheck, `check:service-role` and `db:test` must pass, plus `test:integration` when auth or the Edge Functions changed (plus lint once Nx exists).
+Apps (Nx; needs the local stack running, see `docs/local-development.md`):
+- Run an app against the local stack: `npm run dev:attendee` (port 4200) or `npm run dev:manage` (port 4201). They write the gitignored `environment.local.ts` from `supabase status` first (`npm run env:local` does only that). Dev-only run-up screens live at `/dev/smoke`.
+- Build / lint / test everything: `npx nx run-many -t build lint test typecheck` · affected only: `npx nx affected -t lint test`
+- End-to-end (real Chrome, real stack, Mailpit and `npx supabase functions serve` running): `npm run test:e2e`
+- Bundle guard (after building both apps): `npm run check:bundles` fails on server-only code or privileged keys in `dist/apps/*`
+- Before saying a task is done: unit tests, typecheck, `check:service-role` and `db:test` must pass, plus `nx run-many -t build lint test`, `check:bundles` after a build, `test:integration` when auth or the Edge Functions changed, and `test:e2e` when app behaviour changed.
 
 ## Never
 
@@ -33,7 +37,8 @@ Not set up yet (no Nx workspace or apps exist): `npx nx serve attendee|manage`, 
 - Never disable, loosen or skip an RLS policy or test to make something pass.
 - Never edit a migration that has already been committed. Write a new one.
 - Never import one app from another; shared code goes in `packages/`.
-- Never call Supabase from components directly; use `packages/data-access`.
+- Never call Supabase from components directly; use the repositories in `packages/data-access` (injected via `packages/angular-core`).
+- Never import `@supabase/*`, `drizzle-orm` or `postgres` in an app; `@nx/enforce-module-boundaries` (see `eslint.config.mjs`) rejects it.
 - Never hard-code attendee-facing text; register a label key with an English default in `packages/domain` (how: `packages/labels/CLAUDE.md`).
 - Never render organiser-written text with `[innerHTML]`, `bypassSecurityTrust*` or any markup string. Parse Markdown with `packages/content` and render the tree with templates (rules: `packages/content/CLAUDE.md`).
 - Never store images in Postgres; use Supabase Storage.
@@ -49,4 +54,7 @@ Not set up yet (no Nx workspace or apps exist): `npx nx serve attendee|manage`, 
 - `packages/labels`: resolves attendee-facing text for one event (registry defaults plus per-event overrides) and the Transloco-compatible loader
 - `packages/data-access`: typed supabase-js repositories, the ONLY way apps touch data (see `LabelsRepository`)
 - `packages/auth`: sign-in, MFA and secondary-email verification client
-- `packages/offline`: Dexie, sync and outbox (attendee app only)
+- `packages/angular-core`: Angular glue shared by both apps: `provideSymposi()` (one Supabase client, auth client, repositories as injection tokens) and the template-based Markdown renderer
+- `packages/offline`: Dexie, sync and outbox (attendee app only; not built yet)
+- `apps/attendee`, `apps/manage`: Angular 22 (zoneless) + Ionic 9 shells; the attendee app is a PWA. Only placeholder pages and dev-only smoke screens so far; real screens arrive as OpenSpec changes
+- `e2e`: Playwright tests (`type:e2e`)

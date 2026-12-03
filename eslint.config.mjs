@@ -18,7 +18,8 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: false,
-          allow: [],
+          // e2e reuses the integration-test harness (Mailpit, TOTP, SQL helpers); it is not an app, so apps still cannot import it.
+          allow: ['^\\.\\./tests/integration/harness$'],
           depConstraints: [
             {
               sourceTag: 'type:app',
