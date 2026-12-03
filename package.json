@@ -27,31 +27,59 @@
   ],
   "private": true,
   "devDependencies": {
+    "@angular-devkit/core": "~22.2.0",
+    "@angular-devkit/schematics": "~22.2.0",
+    "@angular/build": "~22.2.0",
+    "@angular/cli": "~22.2.0",
+    "@angular/compiler-cli": "~22.2.0",
+    "@angular/language-service": "~22.2.0",
     "@eslint/js": "^10.0.1",
     "@fission-ai/openspec": "^2.3.0",
+    "@nx/angular": "^24.1.0",
     "@nx/eslint": "^24.1.0",
     "@nx/eslint-plugin": "^24.1.0",
     "@nx/js": "^24.1.0",
+    "@nx/web": "24.1.0",
+    "@playwright/test": "^1.65.2",
+    "@schematics/angular": "~22.2.0",
+    "@swc/helpers": "~0.5.18",
     "@types/node": "^24.19.4",
     "@types/ws": "^8.18.2",
+    "@typescript-eslint/utils": "^8.58.0",
+    "angular-eslint": "^22.5.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.16.0",
+    "jsdom": "^27.1.0",
     "nx": "^24.1.0",
     "supabase": "^3.5.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
+    "vitest": "^4.0.8",
     "ws": "^8.23.1"
   },
   "dependencies": {
+    "@angular/common": "~22.2.0",
+    "@angular/compiler": "~22.2.0",
+    "@angular/core": "~22.2.0",
+    "@angular/forms": "~22.2.0",
+    "@angular/platform-browser": "~22.2.0",
+    "@angular/router": "~22.2.0",
+    "@ionic/angular": "^9.0.15",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^4.2.0"
+    "ionicons": "^8.1.1",
+    "postgres": "^4.2.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
   },
   "engines": {
     "node": ">=24.0.0"
   },
   "allowScripts": {
     "nx": false,
-    "esbuild": false
+    "esbuild": false,
+    "@parcel/watcher": false,
+    "lmdb": false,
+    "msgpackr-extract": false
   }
 }

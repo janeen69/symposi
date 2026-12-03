@@ -20,3 +20,7 @@ supabase/.temp/
 # Nx and Angular caches
 .nx/
 .angular/
+
+.angular
+
+__screenshots__/

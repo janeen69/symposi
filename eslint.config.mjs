@@ -12,7 +12,7 @@ export default [
   ...nx.configs['flat/typescript'],
   ...nx.configs['flat/javascript'],
   {
-    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.mjs'],
+    files: ['**/*.ts', '**/*.tsx'], // source only: config files legitimately import each other
     rules: {
       '@nx/enforce-module-boundaries': [
         'error',
