@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "data-access",
+  "projectType": "library",
+  "sourceRoot": "packages/data-access/src",
+  "tags": [
+    "type:lib",
+    "platform:universal"
+  ],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p packages/data-access/tsconfig.json"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx --test packages/data-access/src/*.test.ts"
+      }
+    }
+  }
+}

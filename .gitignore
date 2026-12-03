@@ -16,3 +16,18 @@ docs/reference/
 # Supabase local
 supabase/.branches/
 supabase/.temp/
+
+# Nx and Angular caches
+.nx/
+.angular/
+
+.angular
+
+__screenshots__/
+
+# Generated local environment (scripts/write-env.mjs)
+apps/*/src/environments/environment.local.ts
+
+# Playwright
+test-results/
+playwright-report/

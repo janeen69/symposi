@@ -1,0 +1,24 @@
+{
+  "name": "angular-core",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/angular-core/src",
+  "prefix": "sym",
+  "projectType": "library",
+  "tags": [
+    "type:lib",
+    "platform:universal"
+  ],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "attendee:build:development",
+        "tsConfig": "packages/angular-core/tsconfig.spec.json",
+        "include": [
+          "packages/angular-core/src/**/*.spec.ts"
+        ],
+        "watch": false
+      }
+    }
+  }
+}

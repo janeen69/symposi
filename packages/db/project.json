@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "db",
+  "projectType": "library",
+  "sourceRoot": "packages/db/src",
+  "tags": [
+    "type:lib",
+    "platform:server"
+  ],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p packages/db/tsconfig.json"
+      }
+    }
+  }
+}

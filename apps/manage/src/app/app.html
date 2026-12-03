@@ -1,0 +1,18 @@
+<ion-app>
+  <!-- Side menu from 1024px (ion-split-pane), a slide-out menu below that. -->
+  <ion-split-pane contentId="main" when="(min-width: 1024px)">
+    <ion-menu contentId="main">
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Manage</ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        <ion-list>
+          <ion-item>Overview</ion-item>
+        </ion-list>
+      </ion-content>
+    </ion-menu>
+    <ion-router-outlet id="main"></ion-router-outlet>
+  </ion-split-pane>
+</ion-app>
