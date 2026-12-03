@@ -7,3 +7,4 @@ export * from './profiles';
 export * from './user-emails';
 export * from './sponsors';
 export * from './sponsor-memberships';
+export * from './email-verification-challenges';

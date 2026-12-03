@@ -4,7 +4,8 @@ select plan(38);
 select tests.build_fixture();
 
 -- ---------------------------------------------------------- one profile per account
-select ok((select count(*) = 11 from public.profiles), 'a profile row is created for every new account');
+-- Only the fixture users: other rows in a development database must not matter.
+select ok((select count(*) = 11 from public.profiles where user_id::text like '00000000-0000-0000-0000-0000000000__'), 'a profile row is created for every new account');
 select throws_ok(format($$insert into public.profiles (user_id) values (%L)$$, tests.user_id('attendee_a')), '23505', null,
   'a second profile for the same user is rejected');
 

@@ -2,7 +2,8 @@ begin;
 select plan(8);
 
 select tests.build_users();
-select is((select count(*)::int from auth.users where email like '%@example.test'), 11, 'one auth user per fixture name');
+-- Only the fixture users: other rows in a development database must not matter.
+select is((select count(*)::int from auth.users where id::text like '00000000-0000-0000-0000-0000000000__'), 11, 'one auth user per fixture name');
 
 select tests.as_user('owner_a', 'aal2');
 select is(auth.uid(), tests.user_id('owner_a'), 'as_user sets auth.uid()');

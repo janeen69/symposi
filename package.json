@@ -18,8 +18,9 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > packages/db/src/database.types.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "tsx --test packages/domain/src/index.test.ts",
-    "check:service-role": "node scripts/check-service-role.mjs"
+    "test:unit": "tsx --test packages/domain/src/index.test.ts packages/auth/src/*.test.ts supabase/functions/_shared/email-code.test.ts supabase/functions/_shared/resend-mailer.test.ts",
+    "check:service-role": "node scripts/check-service-role.mjs",
+    "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts"
   },
   "workspaces": [
     "packages/*"
@@ -28,10 +29,12 @@
   "devDependencies": {
     "@fission-ai/openspec": "^2.3.0",
     "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
     "drizzle-kit": "^0.31.11",
     "supabase": "^3.5.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "ws": "^8.23.1"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

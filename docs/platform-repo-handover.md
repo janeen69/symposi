@@ -37,3 +37,59 @@ Source: change `add-tenancy-and-identity-core`. Details: `packages/db/CLAUDE.md`
 ## Not provided by this change
 
 Sign-in and MFA enrolment flows, email proof of ownership, event URL scheme, sponsor content, billing.
+
+---
+
+# Addendum: authentication (change `add-auth-sign-in`)
+
+`supabase/config.jsonc` only configures the **local** stack. Everything below must be set on each
+hosted project (dashboard, CLI or the platform's provisioning), because hosted Auth ignores the file.
+
+## Hosted Auth settings (Authentication, Providers and Settings)
+
+| Setting | Value | Why |
+|---|---|---|
+| Email provider | enabled | email code sign-in |
+| **Confirm email** | **ON** | If off, a new user is confirmed the moment a code is *requested*, so the primary email is marked verified (and email-only memberships link) before anyone proved they own it. Never turn it off. |
+| Email OTP length | 8 | Auth limits wrong codes per IP, not per code |
+| Email OTP expiry | 600 seconds | 10-minute codes |
+| Minimum interval between emails | 60 seconds | one code per address per minute |
+| Email templates, *Confirm signup* and *Magic link* | content of `supabase/templates/email-code.html` (code via `{{ .Token }}`, no link) | links open in Safari, not the installed iOS PWA |
+| Google provider | enabled; client id and secret from Google Cloud; redirect URL `https://<project>.supabase.co/auth/v1/callback` | Google sign-in |
+| Site URL and redirect URLs | each app's real origin(s) | OAuth return |
+| MFA, TOTP | enrol **and** verify enabled; max enrolled factors 3 | organiser MFA |
+| Allow new users to sign up | on | access comes only from memberships |
+
+Passwords are not offered by the apps. Supabase cannot disable password sign-up per project, so an API
+caller could create a password account; it stays unusable until the emailed code proves the address.
+
+## Function secrets and deployment
+
+Set once per project and deploy the two functions (both require a user JWT):
+
+```
+supabase secrets set EMAIL_CODE_PEPPER=<long random string> RESEND_API_KEY=<key> MAIL_FROM="Symposi <no-reply@your-domain>"
+supabase functions deploy request-email-verification confirm-email-verification
+```
+
+Rotating `EMAIL_CODE_PEPPER` only voids open verification challenges. The functions use the project's
+database URL (injected by Supabase); they never need the service key.
+
+## Email sending limits
+
+- Auth's `email_sent` limit is **project-wide**, so one abuser can exhaust it for everyone. Using a custom SMTP provider for Auth (for example Resend SMTP) lifts the low default of 2 per hour; set it to a sensible number for event days.
+- Many attendees on one venue network share an IP, which per-IP limits count together. Watch the sign-in and verification limits during a live event.
+
+## Organiser MFA
+
+- Organisers must enrol TOTP before they can reach AAL2; the apps send them to enrol when `mfaStep` says so.
+- **Lost authenticator:** only the platform can reset it. A platform admin, after verifying the person out of band, removes the factor with the Auth admin API (`auth.admin.mfa.deleteFactor({ id, userId })`) and records who did it and why. The person then enrols a new factor. Organisers cannot remove a factor from an AAL1 session.
+- Service-admin sign-in and MFA enforcement for `apps/platform` are the platform repo's job: same stack, same `@symposi/auth` package, with its own policies requiring AAL2.
+
+## Verify on hosted staging (cannot be tested locally)
+
+The local Auth server does not enforce per-IP rate limits (the platform sets the rate-limit header; the local stack does not), so two integration tests are skipped. Before relying on them, on a hosted staging project:
+
+1. Send 35 wrong 8-digit codes to `/auth/v1/verify` for one address from one machine. Expect `429` well before the 35th. If every response is `403`, the limit is not active.
+2. For a user with a TOTP factor, submit 40 wrong codes with `mfa.challengeAndVerify`. Expect throttling (`429`). TOTP codes have only 6 digits, so unthrottled guessing is a real risk.
+3. If either limit is too weak, plan a follow-up change: an Auth MFA verification-attempt hook for a per-user lockout (a function plus an attempt table).

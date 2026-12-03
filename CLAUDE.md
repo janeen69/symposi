@@ -21,9 +21,11 @@ Confirmed working (database layer):
 - Regenerate DB types: `npm run db:types`
 - RLS / isolation tests: `npm run db:test` (pgTAP, runs against the local stack)
 - Unit tests: `npm run test:unit` · typecheck: `npm run typecheck` · service_role check: `npm run check:service-role`
+- Edge Functions (auth email proof): `npx supabase functions serve` in a second terminal (copy the `.env.example` files first, see `packages/auth/CLAUDE.md`)
+- Integration tests (real stack, Mailpit and functions running): `npm run test:integration`
 
 Not set up yet (no Nx workspace or apps exist): `npx nx serve attendee|manage`, `npx nx affected -t lint test`, `npx nx e2e attendee-e2e`.
-- Before saying a task is done: unit tests, typecheck, `check:service-role` and `db:test` must pass (plus lint once Nx exists).
+- Before saying a task is done: unit tests, typecheck, `check:service-role` and `db:test` must pass, plus `test:integration` when auth or the Edge Functions changed (plus lint once Nx exists).
 
 ## Never
 

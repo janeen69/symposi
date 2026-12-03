@@ -43,6 +43,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"email_verification_challenges": {
+                  Row: {
+                    "attempts": number,"code_hash": string,"consumed_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"user_id": string,"voided_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"code_hash": string,"consumed_at"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"id"?: string,"user_id": string,"voided_at"?: string | null
+                  }
+                  Update: {
+                    "attempts"?: number,"code_hash"?: string,"consumed_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"user_id"?: string,"voided_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"event_memberships": {
                   Row: {
                     "anonymised_at": string | null,"attendee_type_id": string | null,"created_at": string,"email": string | null,"event_id": string,"id": string,"organisation_id": string,"roles": (string)[],"updated_at": string,"user_id": string | null
