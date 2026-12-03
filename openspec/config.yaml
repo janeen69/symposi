@@ -1,0 +1,227 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
+
+# openspec/config.yaml — Symposi (public core repo)
+# Context is injected into every artifact, apply and archive (max 50KB).
+# Rules apply only to the matching artifact. Operations guidance is advisory.
+
+schema: spec-driven
+
+context: |
+  # Product
+  Symposi is a multi-tenant SaaS that gives event organisers a branded companion
+  app for in-person, virtual and hybrid events. Service admins (Symposi staff) own
+  the platform: they provision organisations, organisers and events. Organisers
+  manage the events assigned to them but CANNOT create events or new editions.
+  An organiser can manage several events at once.
+
+  # Repositories
+  - This repo (public, open source): apps/attendee, apps/manage, shared packages,
+    and the CORE database schema, migrations, RLS policies and tests.
+  - Private repo: apps/platform (service admin) plus platform-only data in a
+    separate Postgres schema named `platform`, migrated after this repo's migrations.
+  - Never place secrets, platform-only logic or billing code in this repo.
+  - The private repo consumes this repo's packages as versioned dependencies.
+
+  # Apps
+  - apps/attendee: Angular + Ionic PWA, mobile-first (360px+), offline-first.
+    Users: attendees, speakers, sponsor staff.
+  - apps/manage: Angular + Ionic, responsive (mobile to desktop, ion-split-pane
+    with side menu from 1024px). Users: event organisers. Online-only.
+  - apps/platform (private repo): same stack as manage. Users: service admins.
+
+  # Tech stack
+  - Angular (standalone components, signals, OnPush) + Ionic in all apps; Nx monorepo.
+  - Supabase: Postgres, Auth, Storage, Realtime, Edge Functions (Deno/TypeScript).
+  - Drizzle ORM: defines tables, RLS policies and migrations, and is used in
+    server-side code only (Edge Functions). Drizzle NEVER runs in the browser.
+  - Apps read and write data through supabase-js inside packages/data-access, so
+    RLS applies to every client query.
+  - Offline (attendee only): Angular service worker for the app shell; Dexie
+    (IndexedDB) for data; images pre-cached for the current event.
+  - Images (avatars, logos, banners, speaker photos): Supabase Storage with image
+    transformations. Never store images in Postgres.
+  - Email: Resend, as Supabase Auth SMTP and for app emails (invites, notifications).
+  - Hosting: Vercel (Pro). Each app is its own Vercel project.
+  - i18n/labels: Transloco. Every attendee-facing string has a key and default;
+    organisers can override labels per event. Labels are cached offline.
+
+  # Monorepo layout
+  apps/attendee, apps/manage
+  packages/ui            shared Ionic components, layout shells, data table, theming
+  packages/domain        types, enums, validation schemas, template field rules
+  packages/data-access   typed supabase-js repositories (the ONLY way apps touch data)
+  packages/auth          session handling, guards, role helpers (UI convenience only)
+  packages/offline       Dexie database, sync engine, outbox (attendee only)
+  packages/db            Drizzle schema, RLS policies, migrations, seed data
+  supabase/functions     Edge Functions
+  supabase/tests         pgTAP tests (RLS and tenant isolation)
+  Apps must not import from each other; enforce with Nx module boundaries.
+
+  # Security (non-negotiable)
+  - Authorisation is enforced in the database and backend. Hiding UI is not security.
+  - RLS is enabled on every table with explicit policies. A table without RLS
+    policies and isolation tests is incomplete.
+  - The service_role key is never shipped to any app; it is used only in Edge Functions.
+  - Drizzle connections in server code bypass RLS unless the transaction sets the
+    caller's role and claims; privileged code must re-check the caller's role.
+  - Organisers and service admins require MFA (TOTP); enforce AAL2 in policies.
+  - Rate-limit guessable inputs (session feedback codes, sign-in codes, invites).
+  - This repo is public: policies must be correct without relying on secrecy.
+
+  # Tenancy
+  - Shared tables only; never per-tenant or per-event tables.
+  - Every tenant-owned table carries organisation_id, and event_id where it belongs
+    to an event (including child tables), indexed.
+  - Composite foreign keys prevent rows referencing another event's data,
+    e.g. bookmarks (event_id, session_id) -> sessions (event_id, id).
+
+  # Identity and roles
+  - One global account and one global profile per person (avatar, bio, job title,
+    company, preferences, LinkedIn handle), split into public and private fields.
+  - Sign-in: Google, or email one-time CODE (OTP). Do not rely on magic links:
+    they open in Safari, not an installed iOS PWA.
+  - Users can link and verify additional email addresses (user_emails table with
+    its own verification). Attendee records match ANY verified email.
+  - Roles are per event, stored as memberships, never as user flags:
+    event_memberships (user_id, event_id, organisation_id, roles[], attendee_type)
+      roles: attendee, speaker, organiser_owner, organiser_editor, organiser_viewer
+    sponsor_memberships (user_id, sponsor_id, event_id, role)
+      roles: team_lead, marketing_lead, booth_staff (must be event attendees)
+    platform admins live in the private `platform` schema.
+  - Attendee records may exist before an account (imported by email) and link on
+    verification or invite. Removing a membership revokes access immediately,
+    including offline data.
+
+  # Offline (attendee app)
+  - Dexie holds only data the user may see, namespaced by event_id.
+  - Offline writes go through an ordered outbox; replay on reconnect.
+  - IDs generated on device (crypto.randomUUID()); server writes are idempotent upserts.
+  - Clear local data on sign-out and on revoked membership.
+  - Each table has a stale time defined, after which the data is considered outdated and should be refreshed from the server.
+  - Each record has a last modified timestamp, indicating when it was last updated locally or on the server. This can be used, in conjunction with the stale time, to determine the records to pull from the server.
+  - The attendee app should minimise data usage and only fetch what is necessary for the current event and user context.
+
+  # Non-negotiable design rules (apply to every change):
+  - Event status: draft, published, live, archived.
+  - Event organisers are tied to events they are organising, but would not have access to events that they are not the owner of.
+  - Attendees may have access to multiple current events as separate entities in the app at any given time (i.e. would need to be able to switch between active events, but the data is not intermingled)
+  - No hard-coded user-facing text: headings, intros, help text, labels, empty
+    states and page copy are stored per event and editable in the admin, with defaults.
+  - No fixed lists in code: session types, tracks, rooms, FAQ sections and sponsor tiers are organiser-managed lists.
+  - Event branding (name, dates, logo, colors) is organiser-configured.
+  - Database enforces uniqueness and foreign keys (no duplicates prevented "only in code").
+
+  # Integrations
+  - Salesforce pushes data (sessions, sponsors, speakers, etc.) via Flow HTTP
+    callouts or Apex to a signed Edge Function endpoint per organisation/event.
+    Never use Outbound Messages (Workflow Rules are unsupported).
+  - Imported rows carry source and external_id; imports are idempotent upserts.
+  - Each field has one owner: Salesforce-owned fields are locked in apps/manage.
+  - Incoming payloads are queued and processed separately; every import is logged
+    with errors visible to organisers.
+
+  # Time and privacy
+  - Timestamps are timestamptz (UTC). Events have an IANA timezone; display times
+    in event-local time with the zone labelled.
+  - Symposi is a GDPR data processor for organisers. Lead scanning shares data with
+    sponsors only with recorded attendee consent and only the consented fields.
+  - Support account deletion, data export and per-event retention.
+
+  # Conventions
+  - Database snake_case; TypeScript camelCase; DB types generated from the schema.
+  - Schema changes only via Drizzle-generated migrations, reviewed as SQL.
+  - Tests: unit (packages, components), pgTAP (RLS, isolation), Playwright (critical flows).
+  - Accessibility target WCAG 2.2 AA. No hard-coded attendee-facing strings.
+  - Change IDs are verb-led kebab-case (add-session-bookmarks).
+
+  # Glossary
+  Organisation (tenant); Event (one edition; draft, published, ended, archived);
+  Event template (service-admin defined; fields locked, editable or hidden);
+  Attendee; Attendee type (Delegate, VIP, Speaker, Exhibitor, Press, Staff);
+  Session (location, start, end, track, tags, level, format: standard, panel,
+  workshop, break; title, abstract, 0+ speakers); Speaker (attendee linked to
+  sessions; sees feedback and bookmark counts, cannot edit sessions); Bookmark;
+  Session code (unlocks feedback); Poll (draft, published, completed; one vote per
+  attendee; configurable results visibility); Notification (audience, surfaces:
+  home, inbox, alert); Sponsor; Sponsor tier (orderable); Team Lead, Marketing Lead,
+  Booth Staff; Lead (scanned attendee, with notes and rating); Label override.
+
+  # Open decisions (flag in proposals that touch them)
+  - Event URLs: path-based (/e/{slug}) or subdomain per event (Vercel supports wildcards).
+  - Booth staff eligibility: verified email domain, organiser-attached, or invite.
+  - Whether private profile fields are visible to organisers.
+  - Feedback form: fixed (rating + comment) or organiser-configured.
+
+  # Reference
+  docs/reference/ holds the spec of the previous app. Use it for detail only when a change asksfor it; don't build features from it unprompted.
+  
+  # Out of scope for the MVP
+  Salesforce sync, sponsor lead scanning, the sponsor "Quest" game, check-in, badge printing, push notifications, announcements, email templates, copying an event.
+  
+rules:
+  proposal:
+    - "Keep it under 600 words. State the single capability this change delivers."
+    - "Include a Non-goals section listing related work deliberately left out."
+    - "List which apps (attendee, manage) and packages are affected."
+    - "Call out any open decision this change depends on, and the assumption made."
+    - "If the change touches roles, tenancy, personal data or integrations, include a Security and privacy section."
+    - "Note anything the private platform repo must do to support this change."
+  specs:
+    - "Write each requirement with SHALL/MUST and at least one WHEN/THEN scenario."
+    - "For every data-access requirement, include a scenario proving a user from another event or organisation is denied."
+    - "Cover each role that can reach the feature (attendee, speaker, sponsor roles, organiser roles), including what they cannot do."
+    - "Include offline scenarios for attendee features that read or write data."
+    - "Refer to attendee-facing text by label key, not literal wording."
+  design:
+    - "Show new or changed tables with tenant columns, composite foreign keys, indexes and the RLS policy for each operation."
+    - "Say whether each data path uses supabase-js (RLS) or server-side Drizzle, and how server code re-checks the caller's role."
+    - "Describe the offline and sync behaviour for attendee features, including outbox operations."
+    - "Note Realtime channels used and who may subscribe."
+    - "List new Storage buckets and their policies, if any."
+  tasks:
+    - "Group tasks as: database (Drizzle schema, RLS, migration), tests (pgTAP), data-access, UI per app, labels, e2e."
+    - "Every new table gets pgTAP isolation tests in the same change."
+    - "Add label keys with English defaults for all new attendee-facing strings."
+    - "End with: run lint, unit, pgTAP and Playwright tests; regenerate DB types."
+
+operations:
+  apply:
+    guidance:
+      - "Implement tasks in order; never weaken or skip an RLS policy or test to make a task pass."
+      - "Never use the service_role key or a privileged connection outside supabase/functions."
+      - "Stop and ask if a task conflicts with the context or an open decision."
+  archive:
+    guidance:
+      - "Before archiving, confirm openspec validate passes and all tests are green."
+      - "Summarise any open decisions resolved by this change so the context can be updated."

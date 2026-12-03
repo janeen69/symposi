@@ -1,0 +1,15 @@
+# Standard ignores for the project
+node_modules/
+dist/
+build/
+*.log
+*.env
+tmp/
+.sf/
+
+# CLAUDE files
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Reference Docs for older apps
+docs/reference/
