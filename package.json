@@ -23,7 +23,8 @@
     "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
     "env:local": "node scripts/write-env.mjs",
     "dev:attendee": "node scripts/write-env.mjs && nx serve attendee",
-    "dev:manage": "node scripts/write-env.mjs && nx serve manage"
+    "dev:manage": "node scripts/write-env.mjs && nx serve manage",
+    "test:e2e": "nx e2e e2e"
   },
   "workspaces": [
     "packages/*"

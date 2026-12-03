@@ -2,8 +2,17 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["packages/*/src/**/*.ts", "packages/db/drizzle.config.ts", "tests/**/*.ts"],
-  "exclude": ["packages/angular-core"]
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/db/drizzle.config.ts",
+    "tests/**/*.ts",
+    "e2e/**/*.ts"
+  ],
+  "exclude": [
+    "packages/angular-core"
+  ]
 }

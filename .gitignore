@@ -27,3 +27,7 @@ __screenshots__/
 
 # Generated local environment (scripts/write-env.mjs)
 apps/*/src/environments/environment.local.ts
+
+# Playwright
+test-results/
+playwright-report/
