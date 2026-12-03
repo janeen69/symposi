@@ -22,3 +22,5 @@ export type SponsorRole = (typeof SPONSOR_ROLES)[number];
 export * from './labels/auth';
 export * from './labels/labels';
 export * from './labels/registry';
+export * from './content';
+export * from './labels/content';

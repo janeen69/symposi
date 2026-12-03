@@ -101,6 +101,48 @@ begin
   return n;
 end $$;
 
+-- ---- per-event content helpers (faq_groups, faq_entries, venues, info_pages) -------------------
+-- SQL text that inserts one row of the given table into an event, with unique values. A FAQ entry
+-- goes into the event's published group (seed one first). Executed by the caller under whatever
+-- role is active, so RLS decides.
+create or replace function tests.content_sql(p_table text, p_org text, p_event text, p_published boolean default false) returns text
+language plpgsql immutable as $$
+declare
+  o text := quote_literal(tests.org_id(p_org));
+  e text := quote_literal(tests.event_id(p_event));
+  pub text := p_published::text;
+  u text := $q$left(md5(random()::text), 8)$q$;
+begin
+  return case p_table
+    when 'faq_groups' then format($f$insert into public.faq_groups (organisation_id, event_id, title, is_published) values (%s, %s, 'Group ' || %s, %s)$f$, o, e, u, pub)
+    when 'faq_entries' then format($f$insert into public.faq_entries (organisation_id, event_id, group_id, question, answer_md, is_published)
+      values (%s, %s, (select id from public.faq_groups where event_id = %s and is_published order by title limit 1), 'Question ' || %s, 'Answer', %s)$f$, o, e, e, u, pub)
+    when 'venues' then format($f$insert into public.venues (organisation_id, event_id, name, is_published) values (%s, %s, 'Venue ' || %s, %s)$f$, o, e, u, pub)
+    when 'info_pages' then format($f$insert into public.info_pages (organisation_id, event_id, slug, title, body_md, is_published) values (%s, %s, 'page-' || %s, 'Title', 'Body', %s)$f$, o, e, u, pub)
+  end;
+end $$;
+
+create or replace function tests.content_seed(p_table text, p_org text, p_event text, p_published boolean default false) returns void
+language plpgsql as $$ begin execute tests.content_sql(p_table, p_org, p_event, p_published); end $$;
+
+-- Rows of an event the CURRENT role can see (RLS applies).
+create or replace function tests.content_count(p_table text, p_event text) returns int
+language plpgsql as $$
+declare n int;
+begin
+  execute format('select count(*)::int from public.%I where event_id = %L', p_table, tests.event_id(p_event)) into n;
+  return n;
+end $$;
+
+-- Ids of an event's rows in reading order.
+create or replace function tests.content_order(p_table text, p_event text) returns uuid[]
+language plpgsql as $$
+declare ids uuid[];
+begin
+  execute format('select array_agg(id order by sort_order, created_at, id) from public.%I where event_id = %L', p_table, tests.event_id(p_event)) into ids;
+  return ids;
+end $$;
+
 -- Act as a signed-in user with the given assurance level ('aal1' or 'aal2').
 create or replace function tests.as_user(p_user uuid, p_aal text default 'aal1') returns void
 language plpgsql as $$

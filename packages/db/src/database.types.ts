@@ -123,6 +123,72 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"faq_entries": {
+                  Row: {
+                    "answer_md": string,"created_at": string,"event_id": string,"group_id": string,"id": string,"is_published": boolean,"organisation_id": string,"question": string,"sort_order": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer_md": string,"created_at"?: string,"event_id": string,"group_id": string,"id"?: string,"is_published"?: boolean,"organisation_id": string,"question": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "answer_md"?: string,"created_at"?: string,"event_id"?: string,"group_id"?: string,"id"?: string,"is_published"?: boolean,"organisation_id"?: string,"question"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "faq_entries_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "faq_entries_group_fk"
+      columns: ["event_id","group_id"]
+isOneToOne: false
+      referencedRelation: "faq_groups"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
+                },"faq_groups": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"is_published": boolean,"organisation_id": string,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"is_published"?: boolean,"organisation_id": string,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"is_published"?: boolean,"organisation_id"?: string,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "faq_groups_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    }
+                  ]
+                },"info_pages": {
+                  Row: {
+                    "body_md": string,"created_at": string,"event_id": string,"id": string,"is_published": boolean,"organisation_id": string,"slug": string,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_md": string,"created_at"?: string,"event_id": string,"id"?: string,"is_published"?: boolean,"organisation_id": string,"slug": string,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "body_md"?: string,"created_at"?: string,"event_id"?: string,"id"?: string,"is_published"?: boolean,"organisation_id"?: string,"slug"?: string,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "info_pages_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    }
+                  ]
                 },"organisations": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"slug": string,"updated_at": string
@@ -230,6 +296,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"venues": {
+                  Row: {
+                    "address": string | null,"created_at": string,"event_id": string,"id": string,"is_published": boolean,"name": string,"notes_md": string | null,"organisation_id": string,"sort_order": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"is_published"?: boolean,"name": string,"notes_md"?: string | null,"organisation_id": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "address"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"is_published"?: boolean,"name"?: string,"notes_md"?: string | null,"organisation_id"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "venues_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    }
                   ]
                 }
           }

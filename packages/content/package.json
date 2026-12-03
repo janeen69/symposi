@@ -1,0 +1,8 @@
+{
+  "name": "@symposi/content",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Safe rendering of organiser-written Markdown (a typed tree, never HTML) and helpers for per-event content",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

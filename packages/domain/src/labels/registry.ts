@@ -2,9 +2,10 @@
 // English default. The database stores only per-event OVERRIDES (event_labels); no row means
 // "use the default". Add new namespaces by spreading their map into LABEL_DEFAULTS.
 import { AUTH_LABELS } from './auth';
+import { CONTENT_LABELS } from './content';
 import { LABELS_ERROR_LABELS } from './labels';
 
-export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS } as const;
+export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS, ...CONTENT_LABELS } as const;
 export type LabelKey = keyof typeof LABEL_DEFAULTS;
 export const LABEL_KEYS = Object.keys(LABEL_DEFAULTS) as LabelKey[];
 

@@ -134,6 +134,20 @@
       "when": 1796308865758,
       "tag": "0018_event_label_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796310481877,
+      "tag": "0019_event_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796310493563,
+      "tag": "0020_event_content_triggers",
+      "breakpoints": true
     }
   ]
 }
