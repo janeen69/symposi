@@ -129,7 +129,7 @@ context: |
   - Change IDs are verb-led kebab-case (add-session-bookmarks).
 
   # Glossary
-  Organisation (tenant); Event (one edition; draft, published, ended, archived);
+  Organisation (tenant); Event (one edition; draft, published, live, archived);
   Event template (service-admin defined; fields locked, editable or hidden);
   Attendee; Attendee type (Delegate, VIP, Speaker, Exhibitor, Press, Staff);
   Session (location, start, end, track, tags, level, format: standard, panel,
