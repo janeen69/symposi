@@ -143,7 +143,6 @@ context: |
   # Open decisions (flag in proposals that touch them)
   - Event URLs: path-based (/e/{slug}) or subdomain per event (Vercel supports wildcards).
   - Booth staff eligibility: verified email domain, organiser-attached, or invite.
-  - Whether private profile fields are visible to organisers.
   - Feedback form: fixed (rating + comment) or organiser-configured.
 
   # Reference
