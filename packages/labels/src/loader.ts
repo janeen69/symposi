@@ -46,6 +46,15 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/** Runs `fn` and returns its result, or null if it throws or rejects (a cache or a fetch must never break loading). */
+async function attempt<T>(fn: () => Promise<T> | T): Promise<T | null> {
+  try {
+    return await fn();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Loader bound to ONE event: every registry default with that event's valid overrides applied.
  * Fetch, then fall back to the cache, then to defaults alone, so an app is never without text.
@@ -57,25 +66,15 @@ export function createEventLabelsLoader(options: LoaderOptions): EventLabelsLoad
     eventId,
     source: null,
     async getTranslation() {
-      let rows: LabelRow[] = [];
+      const fetched = await attempt(() => withTimeout(fetchOverrides(), timeoutMs));
+      let rows: LabelRow[];
       let source: LoaderSource;
-      let fetched: LabelRow[] | null = null;
-      try {
-        fetched = await withTimeout(fetchOverrides(), timeoutMs);
-      } catch {
-        fetched = null;
-      }
       if (fetched) {
         rows = fetched;
         source = 'network';
-        if (cache) {
-          try { await cache.write(eventId, rows); } catch { /* a failed cache write never breaks loading */ }
-        }
+        if (cache) await attempt(() => cache.write(eventId, fetched)); // a failed cache write never breaks loading
       } else {
-        let cached: LabelRow[] | null = null;
-        if (cache) {
-          try { cached = await cache.read(eventId); } catch { cached = null; }
-        }
+        const cached = cache ? await attempt(() => cache.read(eventId)) : null;
         if (cached) { rows = cached; source = 'cache'; } else { rows = []; source = 'defaults'; }
       }
       loader.source = source;

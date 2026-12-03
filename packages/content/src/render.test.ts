@@ -13,7 +13,7 @@ test('plain text: one list item per line, code kept, empty document is empty', (
   assert.equal(toPlainText(parseMarkdown('1. first\n2. second')), 'first\nsecond');
   assert.equal(toPlainText(parseMarkdown('use `npm test` now')), 'use npm test now');
   assert.equal(toPlainText(parseMarkdown('')), '');
-  assert.ok(!toPlainText(parseMarkdown('**a** *b* [c](https://x.org) `d`')).match(/[*`\[\]()]|https/));
+  assert.ok(!toPlainText(parseMarkdown('**a** *b* [c](https://x.org) `d`')).match(/[*`[\]()]|https/));
 });
 
 test('plain text keeps literal markup characters as the words they are', () => {

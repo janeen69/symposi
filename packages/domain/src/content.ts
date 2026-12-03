@@ -23,8 +23,10 @@ export type TextProblem = 'empty' | 'too_long' | 'control_chars' | 'line_breaks'
 export type TextValidation = { ok: true } | { ok: false; reason: TextProblem };
 
 // Control characters other than tab, line feed and carriage return (multi-line text may span lines).
+// eslint-disable-next-line no-control-regex -- intentional: this check exists to reject control characters
 const CONTROL_EXCEPT_WHITESPACE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 // Single-line text: any control character at all.
+// eslint-disable-next-line no-control-regex -- intentional: this check exists to reject control characters
 const ANY_CONTROL = /[\u0000-\u001F\u007F]/;
 
 /** Length in characters (code points), as the database counts, not UTF-16 units. */

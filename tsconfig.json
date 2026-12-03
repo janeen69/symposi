@@ -1,12 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": [
-    "packages/*/src/**/*.ts",
-    "packages/db/drizzle.config.ts",
-    "supabase/functions/_shared/email-code.ts",
-    "supabase/functions/_shared/mail.ts",
-    "supabase/functions/_shared/resend-mailer.ts",
-    "supabase/functions/_shared/*.test.ts",
-    "tests/**/*.ts"
-  ]
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["packages/*/src/**/*.ts", "packages/db/drizzle.config.ts", "tests/**/*.ts"]
 }

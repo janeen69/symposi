@@ -42,15 +42,16 @@ export function parseMarkdown(source: string): Document {
       const heading = HEADING.exec(line);
       const bullet = BULLET.exec(line);
       const numbered = NUMBERED.exec(line);
+      const item = bullet ?? numbered;
       if (heading) {
         flushPara(); flushList();
         doc.push({ type: 'heading', level: heading[1].length as 3 | 4, children: parseInline(heading[2]) });
-      } else if (bullet || numbered) {
+      } else if (item) {
         flushPara();
         const ordered = !!numbered;
         if (list && list.ordered !== ordered) flushList();
         if (!list) list = { ordered, items: [] };
-        list.items.push((bullet ?? numbered)![1]);
+        list.items.push(item[1]);
       } else {
         flushList();
         para.push(line);

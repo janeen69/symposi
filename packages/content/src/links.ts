@@ -9,6 +9,7 @@ const MAILTO_WITH_QUERY = /^mailto:[^\s<>"'\\@]+@[^\s<>"'\\@?]+\?[^\s<>"'\\]*$/i
 const TEL = /^tel:[+0-9().;#*-]{3,40}$/i;
 
 /** Characters that must never appear in a link address: whitespace, controls, quotes, angle brackets, backslash, backtick. */
+// eslint-disable-next-line no-control-regex -- intentional: this check exists to reject control characters
 const FORBIDDEN = /[\s\u0000-\u001F\u007F-\u009F"'<>\\`]/;
 
 /**

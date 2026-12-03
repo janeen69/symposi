@@ -16,3 +16,7 @@ docs/reference/
 # Supabase local
 supabase/.branches/
 supabase/.temp/
+
+# Nx and Angular caches
+.nx/
+.angular/

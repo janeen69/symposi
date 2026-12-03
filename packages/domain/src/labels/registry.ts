@@ -32,6 +32,7 @@ export type LabelValidation =
   | { ok: false; reason: 'unknown_key' | 'empty' | 'too_long' | 'control_chars' | 'bad_placeholder'; detail?: string };
 
 // Control characters except tab, line feed and carriage return (help text may span lines).
+// eslint-disable-next-line no-control-regex -- intentional: this check exists to reject control characters
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
 /**
