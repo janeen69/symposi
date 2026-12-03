@@ -1,0 +1,8 @@
+{
+  "name": "@symposi/angular-core",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Angular dependency-injection wiring shared by the apps: one Supabase client, the auth client and the repositories",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

@@ -7,12 +7,27 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "paths": {
-      "@symposi/auth": ["./packages/auth/src/index.ts"],
-      "@symposi/content": ["./packages/content/src/index.ts"],
-      "@symposi/data-access": ["./packages/data-access/src/index.ts"],
-      "@symposi/db": ["./packages/db/src/index.ts"],
-      "@symposi/domain": ["./packages/domain/src/index.ts"],
-      "@symposi/labels": ["./packages/labels/src/index.ts"]
+      "@symposi/auth": [
+        "./packages/auth/src/index.ts"
+      ],
+      "@symposi/content": [
+        "./packages/content/src/index.ts"
+      ],
+      "@symposi/data-access": [
+        "./packages/data-access/src/index.ts"
+      ],
+      "@symposi/db": [
+        "./packages/db/src/index.ts"
+      ],
+      "@symposi/domain": [
+        "./packages/domain/src/index.ts"
+      ],
+      "@symposi/labels": [
+        "./packages/labels/src/index.ts"
+      ],
+      "@symposi/angular-core": [
+        "./packages/angular-core/src/index.ts"
+      ]
     }
   }
 }

@@ -20,7 +20,10 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.functions.json",
     "test:unit": "tsx --test packages/domain/src/*.test.ts packages/auth/src/*.test.ts packages/labels/src/*.test.ts packages/content/src/*.test.ts packages/data-access/src/*.test.ts supabase/functions/_shared/email-code.test.ts supabase/functions/_shared/resend-mailer.test.ts",
     "check:service-role": "node scripts/check-service-role.mjs",
-    "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts"
+    "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
+    "env:local": "node scripts/write-env.mjs",
+    "dev:attendee": "node scripts/write-env.mjs && nx serve attendee",
+    "dev:manage": "node scripts/write-env.mjs && nx serve manage"
   },
   "workspaces": [
     "packages/*"

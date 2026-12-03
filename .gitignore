@@ -24,3 +24,6 @@ supabase/.temp/
 .angular
 
 __screenshots__/
+
+# Generated local environment (scripts/write-env.mjs)
+apps/*/src/environments/environment.local.ts

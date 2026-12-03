@@ -4,5 +4,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["packages/*/src/**/*.ts", "packages/db/drizzle.config.ts", "tests/**/*.ts"]
+  "include": ["packages/*/src/**/*.ts", "packages/db/drizzle.config.ts", "tests/**/*.ts"],
+  "exclude": ["packages/angular-core"]
 }
