@@ -1,6 +1,6 @@
 import { EnvironmentProviders, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
 import { AuthClient } from '@symposi/auth';
-import { ContentRepository, LabelsRepository, createSupabaseClient, type SupabaseClient } from '@symposi/data-access';
+import { ContentRepository, EventsRepository, LabelsRepository, createSupabaseClient, type SupabaseClient } from '@symposi/data-access';
 
 export type SymposiConfig = {
   supabaseUrl: string;
@@ -13,6 +13,7 @@ export const SUPABASE_CLIENT = new InjectionToken<SupabaseClient>('SUPABASE_CLIE
 export const AUTH_CLIENT = new InjectionToken<AuthClient>('AUTH_CLIENT');
 export const LABELS_REPOSITORY = new InjectionToken<LabelsRepository>('LABELS_REPOSITORY');
 export const CONTENT_REPOSITORY = new InjectionToken<ContentRepository>('CONTENT_REPOSITORY');
+export const EVENTS_REPOSITORY = new InjectionToken<EventsRepository>('EVENTS_REPOSITORY');
 
 /**
  * Wires the backend packages into Angular dependency injection, once, for both apps.
@@ -31,5 +32,6 @@ export function provideSymposi(config: SymposiConfig): EnvironmentProviders {
     { provide: AUTH_CLIENT, useFactory: () => new AuthClient(inject(SUPABASE_CLIENT), { storage: localStorage }) },
     { provide: LABELS_REPOSITORY, useFactory: () => new LabelsRepository(inject(SUPABASE_CLIENT)) },
     { provide: CONTENT_REPOSITORY, useFactory: () => new ContentRepository(inject(SUPABASE_CLIENT)) },
+    { provide: EVENTS_REPOSITORY, useFactory: () => new EventsRepository(inject(SUPABASE_CLIENT)) },
   ]);
 }

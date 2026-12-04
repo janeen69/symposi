@@ -4,8 +4,9 @@
 import { AUTH_LABELS } from './auth';
 import { CONTENT_LABELS } from './content';
 import { LABELS_ERROR_LABELS } from './labels';
+import { SHELL_LABELS } from './shell';
 
-export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS, ...CONTENT_LABELS } as const;
+export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS, ...CONTENT_LABELS, ...SHELL_LABELS } as const;
 export type LabelKey = keyof typeof LABEL_DEFAULTS;
 export const LABEL_KEYS = Object.keys(LABEL_DEFAULTS) as LabelKey[];
 

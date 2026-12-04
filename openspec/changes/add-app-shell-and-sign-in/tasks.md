@@ -4,23 +4,23 @@ Prerequisites already in place: tenancy, access, auth, labels and content change
 
 ## 1. Labels (`packages/domain`)
 
-- [ ] 1.1 Add `packages/domain/src/labels/shell.ts` with `shell.*` keys and English defaults for: sign-in (title, email field, send code, code field, verify, Google button, sign-out), event list (title, `shell.events.empty_state`, switcher), `shell.not_found.title` and body, `shell.manage.no_access`, `shell.offline.title`, MFA enrolment and challenge text (instructions, secret, code field, confirm), `shell.error.generic` and `shell.error.not_allowed`; spread into `LABEL_DEFAULTS`; verify the registry self-check passes
-- [ ] 1.2 Extend the spec drift test so every `shell.*` and `auth.*` key mentioned in `specs/app-shell/event-entry/spec.md` is defined; verify it fails when a key is removed and passes when restored
+- [x] 1.1 Add `packages/domain/src/labels/shell.ts` with `shell.*` keys and English defaults for: sign-in (title, email field, send code, code field, verify, Google button, sign-out), event list (title, `shell.events.empty_state`, switcher), `shell.not_found.title` and body, `shell.manage.no_access`, `shell.offline.title`, MFA enrolment and challenge text (instructions, secret, code field, confirm), `shell.error.generic` and `shell.error.not_allowed`; spread into `LABEL_DEFAULTS`; verify the registry self-check passes
+- [x] 1.2 Extend the spec drift test so every `shell.*` and `auth.*` key mentioned in `specs/app-shell/event-entry/spec.md` is defined; verify it fails when a key is removed and passes when restored
 
 ## 2. Events repository (`packages/data-access`)
 
-- [ ] 2.1 Add `EventsRepository` with `listMine({ statuses? })` and `findBySlug(slug)` returning `Result<T>` and camelCase `EventSummary` (including colours, excluding image paths), mapping errors to `shell.error.*`; verify unit tests with a fake client cover success, empty, a denied read, a thrown failure and the status filter being sent
-- [ ] 2.2 Return `findBySlug` as a list so two events sharing a slug can be told apart; verify a unit test covers zero, one and two matches
-- [ ] 2.3 Add integration tests against the local stack: an attendee sees only published or live events of their memberships; a draft event is not listed for an attendee but is for its AAL2 organiser; an AAL1 organiser gets no organiser-only events; a sibling organisation's event and an unknown slug both return no rows; a revoked membership drops the event; verify `npm run test:integration` passes
-- [ ] 2.4 Run `npm run check:service-role` and confirm the new repository is not imported from outside `packages/` by anything other than injected tokens; verify both pass
+- [x] 2.1 Add `EventsRepository` with `listMine({ statuses? })` and `findBySlug(slug)` returning `Result<T>` and camelCase `EventSummary` (including colours, excluding image paths), mapping errors to `shell.error.*`; verify unit tests with a fake client cover success, empty, a denied read, a thrown failure and the status filter being sent
+- [x] 2.2 Return `findBySlug` as a list so two events sharing a slug can be told apart; verify a unit test covers zero, one and two matches
+- [x] 2.3 Add integration tests against the local stack: an attendee sees only published or live events of their memberships; a draft event is not listed for an attendee but is for its AAL2 organiser; an AAL1 organiser gets no organiser-only events; a sibling organisation's event and an unknown slug both return no rows; a revoked membership drops the event; verify `npm run test:integration` passes
+- [x] 2.4 Run `npm run check:service-role` and confirm the new repository is not imported from outside `packages/` by anything other than injected tokens; verify both pass
 
 ## 3. Angular glue (`packages/angular-core`)
 
-- [ ] 3.1 Add the `EVENTS_REPOSITORY` token to `provideSymposi()`; verify the existing `symposi.spec.ts` is extended and passes
-- [ ] 3.2 Implement `safeReturnPath()` and its unit tests (relative paths accepted; absolute, protocol-relative, scheme, backslash and control-character inputs refused; fallback to `/`); verify the tests pass
-- [ ] 3.3 Implement `SessionStore` (signals `status`, `assurance`, `memberships`; stored-session start-up; refresh when online; reaction to sign-out elsewhere; no data calls while expired and offline) with unit tests using a fake `AuthClient`; verify they cover signed out, signed in, expired offline then back online, and sign-out in another tab
-- [ ] 3.4 Implement `requireSession`, `requireAal2` and `eventResolver` with unit tests covering redirect with `returnTo`, enrol and challenge routing from `mfaStep()`, an attendee-only user in manage, not-found equal for unknown and unreadable slugs, and the ambiguous-slug route; verify they pass
-- [ ] 3.5 Add `EventLocator` with the path implementation (`/e/:slug`); verify unit tests for parsing and building URLs including odd slugs
+- [x] 3.1 Add the `EVENTS_REPOSITORY` token to `provideSymposi()`; verify the existing `symposi.spec.ts` is extended and passes
+- [x] 3.2 Implement `safeReturnPath()` and its unit tests (relative paths accepted; absolute, protocol-relative, scheme, backslash and control-character inputs refused; fallback to `/`); verify the tests pass
+- [x] 3.3 Implement `SessionStore` (signals `status`, `assurance`, `memberships`; stored-session start-up; refresh when online; reaction to sign-out elsewhere; no data calls while expired and offline) with unit tests using a fake `AuthClient`; verify they cover signed out, signed in, expired offline then back online, and sign-out in another tab
+- [x] 3.4 Implement `requireSession`, `requireAal2` and `eventResolver` with unit tests covering redirect with `returnTo`, enrol and challenge routing from `mfaStep()`, an attendee-only user in manage, not-found equal for unknown and unreadable slugs, and the ambiguous-slug route; verify they pass
+- [x] 3.5 Add `EventLocator` with the path implementation (`/e/:slug`); verify unit tests for parsing and building URLs including odd slugs
 
 ## 4. Shared UI (`packages/ui`)
 

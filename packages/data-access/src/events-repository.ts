@@ -1,0 +1,104 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { EVENT_STATUSES, type EventStatus } from '@symposi/domain';
+import { fail, fromDbError, ok, type Result } from './result';
+
+/** What the shells need of an event. Image paths are left out until a Storage bucket exists. */
+export type EventSummary = {
+  id: string;
+  organisationId: string;
+  slug: string;
+  name: string;
+  status: EventStatus;
+  startDate: string;
+  endDate: string;
+  timezone: string;
+  primaryColour: string | null;
+  accentColour: string | null;
+};
+
+type DbRow = {
+  id: string;
+  organisation_id: string;
+  slug: string;
+  name: string;
+  status: string;
+  start_date: string;
+  end_date: string;
+  timezone: string;
+  primary_colour: string | null;
+  accent_colour: string | null;
+};
+
+const COLUMNS = 'id, organisation_id, slug, name, status, start_date, end_date, timezone, primary_colour, accent_colour';
+
+const toSummary = (r: DbRow): EventSummary => ({
+  id: r.id,
+  organisationId: r.organisation_id,
+  slug: r.slug,
+  name: r.name,
+  status: r.status as EventStatus,
+  startDate: r.start_date,
+  endDate: r.end_date,
+  timezone: r.timezone,
+  primaryColour: r.primary_colour,
+  accentColour: r.accent_colour,
+});
+
+/** One of the caller's own memberships. Display hints only: access is decided by the database. */
+export type MyMembership = { eventId: string; roles: string[] };
+
+/**
+ * The events the signed-in person can read, through supabase-js, so RLS decides everything:
+ * organisers see their events at any status (at AAL2), members see published and live events,
+ * everyone else gets no rows. An unknown slug and an unreadable one are indistinguishable, on
+ * purpose. Never throws.
+ *
+ * Listing by status is a display choice (an organiser who is also an attendee still sees their
+ * drafts), not authorisation.
+ */
+export class EventsRepository {
+  constructor(private readonly supabase: SupabaseClient) {}
+
+  /** Every event the caller can read, soonest first, optionally limited to some statuses. */
+  async listMine(options?: { statuses?: readonly EventStatus[] }): Promise<Result<EventSummary[]>> {
+    const statuses = options?.statuses?.filter((s) => EVENT_STATUSES.includes(s));
+    try {
+      let query = this.supabase.from('events').select(COLUMNS);
+      if (statuses) query = query.in('status', statuses);
+      const { data, error } = await query.order('start_date', { ascending: true }).order('name', { ascending: true });
+      if (error) return fromDbError(error, 'shell.error.not_allowed', 'shell.error.generic');
+      return ok((data as DbRow[]).map(toSummary));
+    } catch {
+      return fail('shell.error.generic');
+    }
+  }
+
+  /**
+   * Events the caller can read with this slug. A slug is unique only within one organisation, so
+   * the list can hold two events; the caller then asks the person to choose. Empty means unknown
+   * or unreadable.
+   */
+  async findBySlug(slug: string, options?: { statuses?: readonly EventStatus[] }): Promise<Result<EventSummary[]>> {
+    const statuses = options?.statuses?.filter((s) => EVENT_STATUSES.includes(s));
+    try {
+      let query = this.supabase.from('events').select(COLUMNS).eq('slug', slug);
+      if (statuses) query = query.in('status', statuses);
+      const { data, error } = await query.order('name', { ascending: true });
+      if (error) return fromDbError(error, 'shell.error.not_allowed', 'shell.error.generic');
+      return ok((data as DbRow[]).map(toSummary));
+    } catch {
+      return fail('shell.error.generic');
+    }
+  }
+
+  /** The caller's own memberships (RLS lets people read only their own), used to choose what to show. */
+  async listMyMemberships(): Promise<Result<MyMembership[]>> {
+    try {
+      const { data, error } = await this.supabase.from('event_memberships').select('event_id, roles');
+      if (error) return fromDbError(error, 'shell.error.not_allowed', 'shell.error.generic');
+      return ok((data as { event_id: string; roles: string[] }[]).map((r) => ({ eventId: r.event_id, roles: r.roles })));
+    } catch {
+      return fail('shell.error.generic');
+    }
+  }
+}

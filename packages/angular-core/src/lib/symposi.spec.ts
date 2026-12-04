@@ -1,17 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthClient } from '@symposi/auth';
-import { ContentRepository, LabelsRepository } from '@symposi/data-access';
-import { AUTH_CLIENT, CONTENT_REPOSITORY, LABELS_REPOSITORY, SUPABASE_CLIENT, SYMPOSI_CONFIG, provideSymposi } from './symposi';
+import { ContentRepository, EventsRepository, LabelsRepository } from '@symposi/data-access';
+import { AUTH_CLIENT, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, SUPABASE_CLIENT, SYMPOSI_CONFIG, provideSymposi } from './symposi';
 
 const config = { supabaseUrl: 'http://127.0.0.1:54321', supabaseAnonKey: 'anon-key' };
 
 describe('provideSymposi', () => {
-  it('provides the config, one Supabase client, the auth client and both repositories', () => {
+  it('provides the config, one Supabase client, the auth client and the repositories', () => {
     TestBed.configureTestingModule({ providers: [provideSymposi(config)] });
     expect(TestBed.inject(SYMPOSI_CONFIG)).toEqual(config);
     expect(TestBed.inject(AUTH_CLIENT)).toBeInstanceOf(AuthClient);
     expect(TestBed.inject(LABELS_REPOSITORY)).toBeInstanceOf(LabelsRepository);
     expect(TestBed.inject(CONTENT_REPOSITORY)).toBeInstanceOf(ContentRepository);
+    expect(TestBed.inject(EVENTS_REPOSITORY)).toBeInstanceOf(EventsRepository);
   });
 
   it('shares a single Supabase client (one session) between everything', () => {

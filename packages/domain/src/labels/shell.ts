@@ -1,0 +1,42 @@
+// Label keys for the app shells (sign-in, event list, not-found, MFA pages), with English
+// defaults. No hard-coded text in the apps: every heading, button and empty state is a key,
+// and organisers can reword them per event once an event is open. Before sign-in no event is
+// readable, so the sign-in and MFA pages always show these defaults.
+export const SHELL_LABELS = {
+  'shell.signin.title': 'Sign in',
+  'shell.signin.intro': 'Enter your email address and we will send you a code.',
+  'shell.signin.email_label': 'Email address',
+  'shell.signin.send_code': 'Send code',
+  'shell.signin.code_label': 'Code',
+  'shell.signin.code_hint': 'Enter the code we emailed you.',
+  'shell.signin.verify': 'Sign in',
+  'shell.signin.google': 'Continue with Google',
+  'shell.signin.use_other_email': 'Use a different email address',
+  'shell.signout': 'Sign out',
+  'shell.events.title': 'Your events',
+  'shell.events.empty_state': 'You are not part of any current event yet.',
+  'shell.events.open': 'Open',
+  'shell.events.switch': 'Switch event',
+  'shell.events.choose_title': 'Choose an event',
+  'shell.events.choose_intro': 'More than one event matches this address. Pick the one you want.',
+  'shell.not_found.title': 'We could not find that event',
+  'shell.not_found.body': 'Check the address, or go back to your events.',
+  'shell.not_found.back': 'Back to your events',
+  'shell.manage.title': 'Event management',
+  'shell.manage.no_access': 'This account does not manage any events.',
+  'shell.manage.menu': 'Menu',
+  'shell.manage.read_only': 'You can view this event but not change it.',
+  'shell.offline.title': 'You are offline. Your events will load when you are back online.',
+  'shell.loading': 'Loading',
+  'shell.mfa.enrol_title': 'Set up your authenticator app',
+  'shell.mfa.enrol_intro': 'Scan this with an authenticator app, or enter the secret by hand, then type the code the app shows.',
+  'shell.mfa.secret_label': 'Secret',
+  'shell.mfa.qr_label': 'QR code for your authenticator app',
+  'shell.mfa.code_label': 'Authenticator code',
+  'shell.mfa.confirm': 'Confirm',
+  'shell.mfa.challenge_title': 'Confirm it is you',
+  'shell.error.generic': 'Something went wrong. Please try again.',
+  'shell.error.not_allowed': 'You do not have access to this.',
+} as const;
+
+export type ShellLabelKey = keyof typeof SHELL_LABELS;
