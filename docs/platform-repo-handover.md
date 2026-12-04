@@ -93,3 +93,22 @@ The local Auth server does not enforce per-IP rate limits (the platform sets the
 1. Send 35 wrong 8-digit codes to `/auth/v1/verify` for one address from one machine. Expect `429` well before the 35th. If every response is `403`, the limit is not active.
 2. For a user with a TOTP factor, submit 40 wrong codes with `mfa.challengeAndVerify`. Expect throttling (`429`). TOTP codes have only 6 digits, so unthrottled guessing is a real risk.
 3. If either limit is too weak, plan a follow-up change: an Auth MFA verification-attempt hook for a per-user lockout (a function plus an attempt table).
+
+---
+
+# Addendum: app shells (change `add-app-shell-and-sign-in`)
+
+- **Event URLs are `/e/{slug}`** in both apps (path-based, one origin per app). Give every event a slug that
+  does not change once published: it is in links people have saved and, after sign-in, in the return address.
+  `events.slug` is unique per organisation only. If two organisations use one slug, a person who can read both
+  gets a chooser and the apps use `?org=<organisation id>` to tell them apart. **Prefer globally unique slugs** when provisioning, to avoid that screen.
+- **Auth redirect allow-list** (Authentication, URL configuration): each app's origin, for the Google return
+  (`https://<attendee-origin>/` and `https://<manage-origin>/`). The apps keep the intended in-app address in
+  `sessionStorage` before the Google redirect, so no `/e/...` path is needed in the allow-list.
+- **Invitations:** send organisers to `https://<manage-origin>/e/<slug>`. They sign in, enrol an authenticator
+  the first time, and land there. Send attendees to `https://<attendee-origin>/e/<slug>`.
+- **What the shells show is a hint, not access.** The apps use a person's own memberships only to choose a
+  screen (organiser or no-access, read-only notice for viewers). Revoking a membership takes effect at the
+  database at once; the app stops showing the event on its next load.
+- **Event branding in this change** is the two colours (`primary_colour`, `accent_colour`) and the name. Logos and
+  banners need a Storage bucket that does not exist yet.

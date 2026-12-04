@@ -13,6 +13,7 @@
     "e2e/**/*.ts"
   ],
   "exclude": [
-    "packages/angular-core"
+    "packages/angular-core",
+    "packages/ui"
   ]
 }

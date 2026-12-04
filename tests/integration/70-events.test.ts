@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { EventsRepository } from '@symposi/data-access';
+import { EventsRepository, LabelsRepository } from '@symposi/data-access';
 import { addMembership, cleanup, clientFor, makeEvent, makeEventIn, memberOf, organiserAal2, preflight, signInWithCode, sql } from './harness';
 
 before(preflight);
@@ -113,4 +113,15 @@ test('an AAL2 organiser can read the other members of their event, yet listMyMem
   assert.ok((all.data ?? []).length >= 2, 'the database lets an organiser read every membership of the event');
   const mine = must(await new EventsRepository(viewer.supabase).listMyMemberships());
   assert.deepEqual(mine, [{ eventId: e.eventId, roles: ['organiser_viewer'] }]);
+});
+
+test('the shell’s gate is a convenience: an organiser at AAL1 is still denied by the database', async () => {
+  const draft = await makeEvent('draft');
+  const organiser = await memberOf(draft.orgId, draft.eventId, ['organiser_editor']); // signed in, no AAL2
+  // The shell would never show this person organiser screens, but a client that skips it asks directly:
+  assert.deepEqual(must(await new EventsRepository(organiser.supabase).listMine()), []);
+  const write = await new LabelsRepository(organiser.supabase).saveOverride({ organisationId: draft.orgId, eventId: draft.eventId }, 'shell.signout', 'Leave');
+  assert.equal(write.ok, false);
+  // What the shell reads to choose a screen is only a hint: the person's own membership.
+  assert.deepEqual(must(await new EventsRepository(organiser.supabase).listMyMemberships()), [{ eventId: draft.eventId, roles: ['organiser_editor'] }]);
 });

@@ -62,12 +62,23 @@ attendee                         manage
 /                (event list)    /mfa/enrol   /mfa/challenge
 /e/:slug         (event shell)   /            (event list, needs AAL2)
                                  /e/:slug     (event shell, split pane)
-/e/choose?slug=  (ambiguous)
+/choose-event?slug=  (ambiguous)
 ```
 
-The event shell is a layout route with `eventResolver`; child routes arrive in later changes. Placeholder child: a landing page showing the event name. The attendee shell keeps one event in memory at a time; switching clears the event signal and theme before the next resolves, so nothing leaks between events.
+The chooser lives at `/choose-event` (not `/e/choose`, which would collide with an event whose slug is `choose`); it opens the chosen event as `/e/{slug}?org={organisationId}`, and the resolver uses `org` to pick one. The event shell is a layout route with `eventResolver`; child routes arrive in later changes. Placeholder child: a landing page showing the event name. The attendee shell keeps one event in memory at a time; switching clears the event signal and theme before the next resolves, so nothing leaks between events.
 
 An `EventLocator` interface (`slugFromUrl()`, `urlFor(slug)`) hides the scheme. Only the path implementation is built, so subdomains remain possible later.
+
+### 4a. Decisions made while building (they refine the above)
+
+- **Pages shared by both apps live in `packages/angular-core/src/lib/pages`** (sign-in, MFA, event list, chooser), composing `packages/ui` components. `packages/ui` stays presentation-only (lint-enforced); each app keeps only its event shell page and, in manage, the no-access page.
+- **The event list is loaded by a resolver** (`eventListResolver`), which also redirects an attendee with exactly one event before any page exists. Redirecting from inside the page left the list stacked under the event page. The page reloads only to recover (session refreshed, or the network returned).
+- **Ionic reuses pages it has left**, so pages reset their state in `ionViewWillEnter()` (see `packages/ui/CLAUDE.md`).
+- **`SessionStore` reports signed in only after memberships and assurance have loaded**, so a guard that runs on the change never sees an empty list.
+- **`EventsRepository.listMyMemberships()` filters by the signed-in user.** Organisers can read every membership of their events, so relying on RLS alone gave a viewer the roles of other people.
+- **The manage app root has no menu.** The split pane belongs to the event shell, so sign-in and MFA screens have none.
+- **MFA QR code:** Supabase returns the QR as an SVG image with the enrolment, so no QR library is added.
+- **Offline e2e:** the production build used for offline tests needs the local Supabase settings, so the attendee `build` target has an `e2e` configuration.
 
 ### 5. Google and return targets
 

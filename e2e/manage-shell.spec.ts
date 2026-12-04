@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LabelsRepository, EventsRepository } from '@symposi/data-access';
-import { makeEvent, memberOf, sql, totp } from '../tests/integration/harness';
-import { DEMO_EVENT, DEMO_ORG, ageSignInCodeFor, dropOrganisation, dropUser, field, newMember, removeMember, only, shown, signIn } from './support';
+import { sql, totp } from '../tests/integration/harness';
+import { DEMO_EVENT, DEMO_ORG, ageSignInCodeFor, field, newMember, removeMember, only, shown, signIn } from './support';
 
 const APP = 'http://localhost:4201';
 
@@ -106,24 +105,3 @@ test('a viewer sees the event read-only', async ({ page }) => {
     await removeMember(email);
   }
 });
-
-test('the gate is a convenience: an organiser at AAL1 is still denied by the database', async () => {
-  const draft = await makeEvent('draft');
-  const organiser = await memberOf(draft.orgId, draft.eventId, ['organiser_editor']); // signed in, no AAL2
-  try {
-    await denied(draft, organiser);
-  } finally {
-    await dropUser(organiser.userId);
-    await dropOrganisation(draft.orgId);
-  }
-});
-
-async function denied(draft: { orgId: string; eventId: string }, organiser: Awaited<ReturnType<typeof memberOf>>) {
-  // The shell would never show this person organiser screens, but a client that skips it asks directly:
-  expect(await new EventsRepository(organiser.supabase).listMine()).toEqual({ ok: true, value: [] });
-  const write = await new LabelsRepository(organiser.supabase).saveOverride({ organisationId: draft.orgId, eventId: draft.eventId }, 'shell.signout', 'Leave');
-  expect(write.ok).toBe(false);
-  // What the shell reads to choose a screen is only a hint: the person's own membership.
-  const mine = await new EventsRepository(organiser.supabase).listMyMemberships();
-  expect(mine).toEqual({ ok: true, value: [{ eventId: draft.eventId, roles: ['organiser_editor'] }] });
-}

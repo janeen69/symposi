@@ -50,14 +50,14 @@ Prerequisites already in place: tenancy, access, auth, labels and content change
 - [x] 7.3 Attendee viewport at 360px has no horizontal scroll, and an offline reload with a stored session still shows the shell (Playwright offline mode); verify both pass
 - [x] 7.4 Manage: the demo organiser is sent to enrol, enrols a TOTP factor (secret read from the page, code computed in the test), reaches the event list, signs out and back in to the challenge; an attendee-only user sees `shell.manage.no_access`; verify the tests pass
 - [x] 7.5 Manage at 1280px shows the side menu and at 800px collapses it; verify the test passes
-- [x] 7.6 Tamper test: with an AAL1 organiser session, a direct organiser query through the repository returns no rows even if the UI gate is bypassed; verify it passes
+- [x] 7.6 Tamper test (an integration test, since it needs no browser): with an AAL1 organiser session, a direct organiser query and write through the repositories are denied even if the UI gate is bypassed; verify it passes
 
 ## 8. Documentation and final checks
 
-- [ ] 8.1 Add `packages/ui/CLAUDE.md` (what belongs here, the no-data-access rule, theming and label-driven text) and update the root `CLAUDE.md` "Where things live" and the apps notes; verify each documented command runs as written
-- [ ] 8.2 Update `docs/local-development.md` with the real sign-in and `/e/{slug}` URLs and `docs/platform-repo-handover.md` with the Auth redirect allow-list and slug guidance; verify the steps work on a clean local stack
-- [ ] 8.3 Run `npx nx run-many -t build lint test typecheck`, `npm run check:bundles` after the build, `db:test`, `test:unit`, `check:service-role`, `test:integration` and `test:e2e`; verify all pass and no `@supabase/*` import appears in either app
-- [ ] 8.4 Run `openspec validate add-app-shell-and-sign-in --strict`; verify it passes
+- [x] 8.1 Add `packages/ui/CLAUDE.md` (what belongs here, the no-data-access rule, theming and label-driven text) and update the root `CLAUDE.md` "Where things live" and the apps notes; verify each documented command runs as written
+- [x] 8.2 Update `docs/local-development.md` with the real sign-in and `/e/{slug}` URLs and `docs/platform-repo-handover.md` with the Auth redirect allow-list and slug guidance; verify the steps work on a clean local stack
+- [x] 8.3 Run `npx nx run-many -t build lint test typecheck`, `npm run check:bundles` after the build, `db:test`, `test:unit`, `check:service-role`, `test:integration` and `test:e2e`; verify all pass and no `@supabase/*` import appears in either app
+- [x] 8.4 Run `openspec validate add-app-shell-and-sign-in --strict`; verify it passes
 
 ## Workflow follow-up
 

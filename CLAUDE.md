@@ -54,7 +54,8 @@ Apps (Nx; needs the local stack running, see `docs/local-development.md`):
 - `packages/labels`: resolves attendee-facing text for one event (registry defaults plus per-event overrides) and the Transloco-compatible loader
 - `packages/data-access`: typed supabase-js repositories, the ONLY way apps touch data (see `LabelsRepository`)
 - `packages/auth`: sign-in, MFA and secondary-email verification client
-- `packages/angular-core`: Angular glue shared by both apps: `provideSymposi()` (one Supabase client, auth client, repositories as injection tokens) and the template-based Markdown renderer
+- `packages/ui`: shared Ionic components: event theme, sign-in and MFA screens, event list, layout shells. Presentation only, no data access (see its CLAUDE.md)
+- `packages/angular-core`: Angular glue shared by both apps: `provideSymposi()` (one Supabase client, auth client, repositories as injection tokens), `SessionStore`, route guards and resolvers (`requireSession`, `requireOrganiserAal2`, `eventResolver`, `eventListResolver`), the sign-in / MFA / event-list pages, and the template-based Markdown renderer
 - `packages/offline`: Dexie, sync and outbox (attendee app only; not built yet)
-- `apps/attendee`, `apps/manage`: Angular 22 (zoneless) + Ionic 9 shells; the attendee app is a PWA. Only placeholder pages and dev-only smoke screens so far; real screens arrive as OpenSpec changes
+- `apps/attendee`, `apps/manage`: Angular 22 (zoneless) + Ionic 9 shells; the attendee app is a PWA. Sign-in, event routing at `/e/{slug}`, the organiser MFA gate and the layout shells exist; the screens inside an event arrive as OpenSpec changes. Dev-only smoke screens at `/dev/smoke`
 - `e2e`: Playwright tests (`type:e2e`)
