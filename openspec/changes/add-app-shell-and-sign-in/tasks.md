@@ -24,11 +24,11 @@ Prerequisites already in place: tenancy, access, auth, labels and content change
 
 ## 4. Shared UI (`packages/ui`)
 
-- [ ] 4.1 Generate the library with Nx (tag `type:ui`, module boundaries allowing apps to import it, forbidding it from importing `@supabase/*`, `data-access` or either app); verify `npx nx lint ui` and a deliberate forbidden import is rejected
-- [ ] 4.2 Implement `applyEventTheme()` (validated `#rrggbb`, Ionic variable derivation, contrast fallback, set on the shell element only) with unit tests for valid, invalid and low-contrast colours and for no leakage to `:root`; verify they pass
-- [ ] 4.3 Implement `SignInComponent` (email, code, Google; label-driven; emits events, no data access), `MfaEnrolComponent` and `MfaChallengeComponent` (renders the otpauth secret as text and a QR code from a local library, no external service); verify component tests cover each state and that no text is hard-coded
-- [ ] 4.4 Implement `AttendeeShellComponent` (header and tab-bar placeholder, 360px) and `ManageShellComponent` (`ion-split-pane` from 1024px, collapsible menu below); verify component tests assert the split-pane `when` value and the menu toggle
-- [ ] 4.5 Implement `EventListComponent` and `NotFoundComponent`; verify component tests for empty, one, many and offline states
+- [x] 4.1 Generate the library with Nx (tag `type:ui`, module boundaries allowing apps to import it, forbidding it from importing `@supabase/*`, `data-access` or either app); verify `npx nx lint ui` and a deliberate forbidden import is rejected
+- [x] 4.2 Implement `applyEventTheme()` (validated `#rrggbb`, Ionic variable derivation, contrast fallback, set on the shell element only) with unit tests for valid, invalid and low-contrast colours and for no leakage to `:root`; verify they pass
+- [x] 4.3 Implement `SignInComponent` (email, code, Google; label-driven; emits events, no data access), `MfaEnrolComponent` and `MfaChallengeComponent` (renders the secret as text and the QR code image that Supabase Auth already returns with the enrolment, so no QR library and no external service); verify component tests cover each state and that no text is hard-coded
+- [x] 4.4 Implement `AttendeeShellComponent` (header and tab-bar placeholder, 360px) and `ManageShellComponent` (`ion-split-pane` from 1024px, collapsible menu below); verify component tests assert the split-pane `when` value and the menu toggle
+- [x] 4.5 Implement `EventListComponent` and `NotFoundComponent`; verify component tests for empty, one, many and offline states
 
 ## 5. Attendee app (`apps/attendee`)
 

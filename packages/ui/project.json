@@ -1,0 +1,28 @@
+{
+  "name": "ui",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/ui/src",
+  "prefix": "sym",
+  "projectType": "library",
+  "tags": [
+    "type:lib",
+    "type:ui",
+    "platform:universal"
+  ],
+  "targets": {
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "attendee:build:development",
+        "tsConfig": "packages/ui/tsconfig.spec.json",
+        "include": [
+          "packages/ui/src/**/*.spec.ts"
+        ],
+        "watch": false,
+        "setupFiles": [
+          "packages/ui/src/test-setup.ts"
+        ]
+      }
+    }
+  }
+}

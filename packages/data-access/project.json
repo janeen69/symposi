@@ -5,7 +5,8 @@
   "sourceRoot": "packages/data-access/src",
   "tags": [
     "type:lib",
-    "platform:universal"
+    "platform:universal",
+    "scope:data-access"
   ],
   "targets": {
     "typecheck": {

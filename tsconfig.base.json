@@ -27,6 +27,9 @@
       ],
       "@symposi/angular-core": [
         "./packages/angular-core/src/index.ts"
+      ],
+      "@symposi/ui": [
+        "./packages/ui/src/index.ts"
       ]
     }
   }

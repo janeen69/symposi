@@ -33,6 +33,12 @@ export default [
               bannedExternalImports: ['drizzle-orm', 'drizzle-orm/*', 'drizzle-kit', 'postgres'],
             },
             { sourceTag: 'platform:server', onlyDependOnLibsWithTags: ['platform:universal', 'platform:server'] },
+            {
+              // Presentation only: shared components receive data and text through inputs and emit events.
+              sourceTag: 'type:ui',
+              notDependOnLibsWithTags: ['scope:data-access', 'scope:attendee', 'scope:manage'],
+              bannedExternalImports: ['@supabase/*'],
+            },
             { sourceTag: 'scope:manage', notDependOnLibsWithTags: ['scope:attendee'] },
             { sourceTag: 'scope:attendee', notDependOnLibsWithTags: ['scope:manage'] },
           ],
