@@ -2,7 +2,7 @@
 //   - apps never import apps (apps depend on libraries only);
 //   - apps only use browser-safe libraries (platform:universal), never @symposi/db;
 //   - browser-safe libraries can never import Drizzle or postgres (Drizzle never runs in a browser);
-//   - attendee-only code (scope:attendee, e.g. the future packages/offline) is not usable from manage.
+//   - attendee-only code (scope:attendee, e.g. packages/offline) is not usable from manage.
 // Tags live in each project.json: type:app | type:lib, platform:universal | platform:server, scope:*.
 import nx from '@nx/eslint-plugin';
 
@@ -40,7 +40,10 @@ export default [
               bannedExternalImports: ['@supabase/*'],
             },
             { sourceTag: 'scope:manage', notDependOnLibsWithTags: ['scope:attendee'] },
-            { sourceTag: 'scope:attendee', notDependOnLibsWithTags: ['scope:manage'] },
+            // The offline cache is attendee-only (and so is anything tagged scope:attendee): it never talks to Supabase
+            // itself (repositories are passed in as fetchers), and the repositories never depend on it.
+            { sourceTag: 'scope:attendee', notDependOnLibsWithTags: ['scope:manage'], bannedExternalImports: ['@supabase/*'] },
+            { sourceTag: 'scope:data-access', notDependOnLibsWithTags: ['scope:attendee'] },
           ],
         },
       ],

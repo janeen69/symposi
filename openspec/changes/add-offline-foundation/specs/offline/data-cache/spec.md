@@ -48,7 +48,7 @@ A manual refresh SHALL be refused, without a request, while less than the table'
 
 #### Scenario: Refresh inside the window
 - **WHEN** a person presses refresh 10 seconds after the last attempt
-- **THEN** no request is made and the result says when a refresh is next allowed
+- **THEN** no request is made and the result says when a refresh is next allowed, shown with the label key `shell.refresh.try_again_later`
 
 #### Scenario: Failed attempts also count
 - **WHEN** a refresh fails and refresh is pressed again before the interval ends
@@ -74,7 +74,7 @@ A successful refresh SHALL replace all rows of that table for the scope in one t
 
 #### Scenario: Failed refresh keeps data
 - **WHEN** a refresh request fails
-- **THEN** the previous rows are still returned, `lastRefreshedAt` is unchanged, and the failure is reported by label key
+- **THEN** the previous rows are still returned, `lastRefreshedAt` is unchanged, and the failure is reported with the label key `shell.refresh.failed`
 
 ### Requirement: Offline reads work from a cold start
 With a stored session and a populated cache, the attendee app SHALL show the person's event list and a previously opened event while offline, without a data request, and SHALL show the offline state by label key when nothing is cached.
@@ -85,7 +85,7 @@ With a stored session and a populated cache, the attendee app SHALL show the per
 
 #### Scenario: Empty cache offline
 - **WHEN** the device is offline and nothing is cached
-- **THEN** the offline state is shown and no request is made
+- **THEN** the offline state is shown with the label key `shell.offline.title` and no request is made
 
 ### Requirement: Local data is removed when access ends
 The app SHALL delete all cached data on sign-out and when the signed-in user differs from the user who owns the cache, and SHALL delete an event's data when a successful read shows the person can no longer read that event.
@@ -107,4 +107,4 @@ If the local database cannot be opened or written, the app SHALL still return da
 
 #### Scenario: Storage unavailable
 - **WHEN** IndexedDB is unavailable and the device is online
-- **THEN** reads return network data with no caching
+- **THEN** reads return network data, and nothing is kept beyond the current page

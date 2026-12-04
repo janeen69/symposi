@@ -25,3 +25,4 @@ export * from './labels/registry';
 export * from './content';
 export * from './labels/content';
 export * from './labels/shell';
+export * from './cache';

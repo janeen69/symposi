@@ -17,14 +17,23 @@ function* files(dir) {
   }
 }
 
-const roots = ['dist/apps/attendee/browser', 'dist/apps/manage/browser'].filter(existsSync);
+// The offline cache (Dexie, IndexedDB) is attendee-only: the organiser app must never ship it.
+const MANAGE_ONLY_FORBIDDEN = [[/\bDexie\b|symposi-cache/, 'the attendee-only offline cache (Dexie)']];
+
+// BUNDLES_DIST lets the test point at a fixture instead of the real build output.
+const dist = process.env.BUNDLES_DIST ?? 'dist';
+const targets = [
+  { dir: `${dist}/apps/attendee/browser`, extra: [] },
+  { dir: `${dist}/apps/manage/browser`, extra: MANAGE_ONLY_FORBIDDEN },
+].filter((t) => existsSync(t.dir));
+const roots = targets.map((t) => t.dir);
 if (roots.length === 0) { console.error('No build output found. Run: npx nx run-many -t build -p attendee manage'); process.exit(1); }
 
 const problems = [];
-for (const root of roots) {
+for (const { dir: root, extra } of targets) {
   for (const file of files(root)) {
     const text = readFileSync(file, 'utf8');
-    for (const [pattern, what] of FORBIDDEN) if (pattern.test(text)) problems.push(`${file}: contains ${what}`);
+    for (const [pattern, what] of [...FORBIDDEN, ...extra]) if (pattern.test(text)) problems.push(`${file}: contains ${what}`);
     for (const jwt of text.match(/eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}/g) ?? []) {
       try {
         const role = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString()).role;

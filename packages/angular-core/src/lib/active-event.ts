@@ -3,9 +3,8 @@ import { RedirectCommand, Router, type ResolveFn } from '@angular/router';
 import type { EventSummary } from '@symposi/data-access';
 import type { EventStatus } from '@symposi/domain';
 import { createEventLabelResolver, type EventLabelResolver } from '@symposi/labels';
-import { NETWORK } from './network';
+import { CACHED_READS } from './cached-reads';
 import { SessionStore } from './session-store';
-import { EVENTS_REPOSITORY, LABELS_REPOSITORY } from './symposi';
 
 /**
  * Which event statuses the app lists and opens. The attendee app sets published and live: a person
@@ -46,15 +45,14 @@ export class ActiveEventStore {
  * Resolves `/e/:slug` among the events the person can already read. Two events can share a slug
  * (it is unique per organisation only): `?org=` picks one, otherwise the person is sent to the
  * chooser. Per-event label overrides load with the event; if they cannot, defaults are used.
+ * Events and labels come from the cache when it holds them, so a previously opened event opens offline.
  */
 export const eventResolver: ResolveFn<EventResolution | RedirectCommand> = async (route) => {
   const store = inject(ActiveEventStore);
   const session = inject(SessionStore);
   const router = inject(Router);
-  const events = inject(EVENTS_REPOSITORY);
-  const labelsRepo = inject(LABELS_REPOSITORY);
+  const reads = inject(CACHED_READS);
   const statuses = inject(EVENT_LIST_STATUSES);
-  const network = inject(NETWORK);
 
   store.clear();
   const finish = (resolution: EventResolution) => {
@@ -63,19 +61,19 @@ export const eventResolver: ResolveFn<EventResolution | RedirectCommand> = async
   };
 
   await session.start();
-  if (session.expired() && !network.isOnline()) return finish({ kind: 'offline' });
 
   const slug = route.paramMap.get('slug');
   if (!slug) return finish({ kind: 'notFound' });
-  const found = await events.findBySlug(slug, statuses ? { statuses } : undefined);
-  if (!found.ok) return finish({ kind: 'error' });
+  const found = await reads.eventsBySlug(slug, statuses);
+  if (found.state === 'offline') return finish({ kind: 'offline' });
+  if (found.state === 'error') return finish({ kind: 'error' });
 
   const org = route.queryParamMap.get('org');
-  const candidates = org ? found.value.filter((e) => e.organisationId === org) : found.value;
+  const candidates = org ? found.events.filter((e) => e.organisationId === org) : found.events;
   if (candidates.length === 0) return finish({ kind: 'notFound' });
   if (candidates.length > 1) return new RedirectCommand(router.createUrlTree(['/choose-event'], { queryParams: { slug } }));
 
   const event = candidates[0];
-  const overrides = await labelsRepo.listOverrides(event.id);
-  return finish({ kind: 'found', event, labels: createEventLabelResolver(event.id, overrides.ok ? overrides.value : []) });
+  const overrides = await reads.eventLabels(event.id);
+  return finish({ kind: 'found', event, labels: createEventLabelResolver(event.id, overrides) });
 };

@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, RedirectCommand, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { EVENT_LIST_STATUSES } from '../active-event';
+import { CACHED_READS } from '../cached-reads';
+import type { CachedResult, Live } from '@symposi/domain';
 import { eventListResolver, type EventListData } from '../event-list';
 import { NETWORK } from '../network';
 import { SessionStore } from '../session-store';
@@ -15,7 +17,7 @@ type Ev = ReturnType<typeof ev>;
 
 let onlineCallback: (() => void) | null = null;
 
-function setup(options: { events?: Ev[]; expired?: boolean; online?: boolean; autoOpen?: boolean; statuses?: string[]; query?: Record<string, string>; data?: EventListData; route?: object } = {}) {
+function setup(options: { showRefresh?: boolean; refreshReads?: Partial<import('../cached-reads').CachedReads>;  events?: Ev[]; expired?: boolean; online?: boolean; autoOpen?: boolean; statuses?: string[]; query?: Record<string, string>; data?: EventListData; route?: object } = {}) {
   const expired = signal(options.expired ?? false);
   let online = options.online ?? true;
   let failReads = false;
@@ -29,7 +31,8 @@ function setup(options: { events?: Ev[]; expired?: boolean; online?: boolean; au
       { provide: SessionStore, useValue: { start: async () => undefined, expired } },
       { provide: EVENTS_REPOSITORY, useValue: { listMine, findBySlug } },
       { provide: NETWORK, useValue: { isOnline: () => online, onOnline: (cb: () => void) => { onlineCallback = cb; return () => undefined; } } },
-      { provide: SHELL_OPTIONS, useValue: { autoOpenSingleEvent: options.autoOpen ?? false } },
+      { provide: SHELL_OPTIONS, useValue: { autoOpenSingleEvent: options.autoOpen ?? false, showRefresh: options.showRefresh ?? false } },
+      ...(options.refreshReads ? [{ provide: CACHED_READS, useValue: options.refreshReads }] : []),
       { provide: EVENT_LIST_STATUSES, useValue: options.statuses },
     ],
   });
@@ -128,13 +131,14 @@ describe('EventListPage', () => {
   });
 
   it('expired and offline: shows the offline message, makes no request, then loads once the session is refreshed', async () => {
-    const { listMine, expired } = setup({ events: [ev('a', 'a'), ev('b', 'b')], expired: true, online: false, data: { kind: 'offline' } });
+    const { listMine, expired, goOnline } = setup({ events: [ev('a', 'a'), ev('b', 'b')], expired: true, online: false, data: { kind: 'offline' } });
     const fixture = TestBed.createComponent(EventListPage);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
     expect(listMine).not.toHaveBeenCalled();
     expect(host.querySelector('[data-testid="offline"]')).not.toBeNull();
 
+    goOnline();
     expired.set(false); // the session store refreshed the session after the network returned
     fixture.detectChanges();
     await settle();
@@ -176,5 +180,72 @@ describe('EventChooserPage', () => {
     expect(names(fixture.nativeElement).length).toBe(2);
     ((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="open-event"]')[0] as HTMLElement).click();
     expect(navigate).toHaveBeenCalledWith('/e/spring?org=o1', { replaceUrl: true });
+  });
+});
+
+describe('EventListPage with the cache', () => {
+  const base = (over: Partial<CachedResult<Ev>> = {}): CachedResult<Ev> => ({ data: [ev('a', 'a')], refreshing: false, lastRefreshedAt: 1, error: null, offline: false, nextRefreshAllowedAt: null, ...over });
+
+  function liveOf(initial: CachedResult<Ev>) {
+    let value = initial;
+    const listeners = new Set<(v: CachedResult<Ev>) => void>();
+    const live: Live<Ev> = { get: () => value, subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), done: async () => value };
+    return { live, push: (v: CachedResult<Ev>) => { value = v; listeners.forEach((l) => l(v)); } };
+  }
+
+  it('shows stored events at once with the loading bar, then the fresh events when the refresh lands', async () => {
+    const { live, push } = liveOf(base({ refreshing: true }));
+    setup({ showRefresh: true, data: { kind: 'list', events: [ev('a', 'a')], live } });
+    const fixture = TestBed.createComponent(EventListPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(names(host)).toEqual(['Event a']);
+    expect(host.querySelector('[data-testid="refreshing"]')).not.toBeNull();
+
+    push(base({ data: [ev('a', 'a'), ev('b', 'b')], lastRefreshedAt: 2 }));
+    fixture.detectChanges();
+    expect(names(host)).toEqual(['Event a', 'Event b']);
+    expect(host.querySelector('[data-testid="refreshing"]')).toBeNull();
+    expect(host.querySelector('[data-testid="refresh-updated"]')).not.toBeNull();
+  });
+
+  it('the refresh button asks the cache, and is disabled inside the minimum interval', async () => {
+    const { live } = liveOf(base());
+    const refreshMyEvents = vi.fn(async () => base({ data: [ev('z', 'z')], nextRefreshAllowedAt: Date.now() + 30_000 }));
+    setup({ showRefresh: true, data: { kind: 'list', events: [ev('a', 'a')], live }, refreshReads: { refreshMyEvents } });
+    const fixture = TestBed.createComponent(EventListPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const button = () => host.querySelector('[data-testid="refresh-button"]') as HTMLElement & { disabled: boolean };
+    expect(button().disabled).toBe(false);
+    button().click();
+    await settle();
+    fixture.detectChanges();
+    expect(refreshMyEvents).toHaveBeenCalledTimes(1);
+    expect(names(host)).toEqual(['Event z']);
+    expect(button().disabled).toBe(true);
+  });
+
+  it('offline with stored events: the list shows with the stale notice, not the offline page', async () => {
+    const { live } = liveOf(base({ offline: true }));
+    setup({ showRefresh: true, data: { kind: 'list', events: [ev('a', 'a')], live } });
+    const fixture = TestBed.createComponent(EventListPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(names(host)).toEqual(['Event a']);
+    expect(host.querySelector('[data-testid="refresh-offline"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="offline"]')).toBeNull();
+  });
+
+  it('without showRefresh (manage) there is no indicator or button', async () => {
+    setup({ data: { kind: 'list', events: [ev('a', 'a')] } });
+    const fixture = TestBed.createComponent(EventListPage);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="refresh-button"]')).toBeNull();
   });
 });

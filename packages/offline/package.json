@@ -1,0 +1,13 @@
+{
+  "name": "@symposi/offline",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Attendee-only local cache: Dexie database, per-table stale policy and the cache-first reader (no framework, no Supabase)",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "dependencies": {
+    "@symposi/domain": "*",
+    "dexie": "^4.4.7"
+  }
+}

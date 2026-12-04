@@ -6,3 +6,4 @@ export * from './lib/shells.component';
 export * from './lib/sign-in.component';
 export * from './lib/theme';
 export * from './lib/sign-out-bar.component';
+export * from './lib/refresh.component';

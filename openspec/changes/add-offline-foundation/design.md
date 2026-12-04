@@ -97,6 +97,20 @@ Opening or writing Dexie is wrapped; on failure the reader sets a `degraded` fla
 
 All network reads remain supabase-js under RLS through the existing repositories. No server-side Drizzle, Edge Function, Realtime channel or Storage bucket is added; there is no caller role to re-check. The cache is never trusted for authorisation.
 
+### 11. Decisions made while building (they refine the above)
+
+- **Tags:** `packages/offline` is `platform:universal` + `scope:attendee`, not `platform:browser`: apps may only depend on universal libraries. Lint now also bans `@supabase/*` for anything tagged `scope:attendee` and forbids `data-access` from depending on it.
+- **No `event` table.** An event is found by filtering the cached `myEvents` list (the same rows the list screen shows), so `/e/{slug}` opens offline without a second cache. An address the cache does not know is asked of the server once, when online.
+- **Revocation falls out of the list:** after `myEvents` is replaced, event-scoped data for any event that is not in the new list is removed (`listsEvents` in the registry), rather than a separate hook in the resolver.
+- **Framework-neutral reader:** `read()` returns a `Live<CachedResult>` (`get`, `subscribe`, `done`), not an Angular signal, so the whole package is tested in Node. Types are in `packages/domain/src/cache.ts`. The pages turn it into signals.
+- **Boundaries in Angular:** `packages/angular-core` defines `CACHED_READS` and `CACHE_LIFECYCLE` tokens (interfaces plus a network-only default); `apps/attendee` provides the Dexie-backed implementations. angular-core therefore never imports `@symposi/offline`, and manage and the private platform repo get no Dexie.
+- **The minimum interval also limits automatic refreshes**, not only the button, so a failing server is not retried on every read. A read that is stale inside the interval returns the stored rows with no request.
+- **A sign-out during a request** bumps a generation counter, and the late response writes nothing.
+- **Degraded storage** falls back to memory for the life of the page (reads work, nothing persists); the spec wording was tightened to match.
+- **Bundle budget:** Dexie is loaded with a dynamic import the first time the cache is used (a separate chunk the service worker prefetches), and the loading bar is a plain CSS bar instead of `ion-progress-bar` (about 24 kB in both apps). Without both, the 1 MB initial budget failed for both apps.
+- **Tests that move time** use Playwright's page clock instead of a test-only setting in the app, so production code has no timing override.
+- **Background refreshes update the event list screen live; the opened event and its labels are read once per navigation** (a changed name shows the next time the event is opened).
+
 ## Risks / Trade-offs
 
 - [Revoked access stays readable offline until the next online read] → Documented; cleared on the first successful read, on sign-out and on user change.

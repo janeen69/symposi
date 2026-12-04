@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { roleHints, type AssuranceState } from '@symposi/auth';
 import type { MyMembership } from '@symposi/data-access';
 import { AUTH_CLIENT, EVENTS_REPOSITORY } from './symposi';
+import { CACHE_LIFECYCLE } from './cached-reads';
 import { NETWORK } from './network';
 
 export type SessionStatus = 'starting' | 'signedOut' | 'signedIn';
@@ -23,8 +24,11 @@ export class SessionStore {
   private readonly auth = inject(AUTH_CLIENT);
   private readonly events = inject(EVENTS_REPOSITORY);
   private readonly network = inject(NETWORK);
+  private readonly cache = inject(CACHE_LIFECYCLE);
 
   readonly status = signal<SessionStatus>('starting');
+  /** Whose session this is (display and cache ownership only). */
+  readonly userId = signal<string | null>(null);
   /** Signed in from the stored session, but the access token has expired and could not be refreshed yet. */
   readonly expired = signal(false);
   readonly assurance = signal<AssuranceState>(NO_ASSURANCE);
@@ -77,7 +81,7 @@ export class SessionStore {
   /** Ends the session. The local state is cleared even when revoking the token failed (offline). */
   async signOut() {
     const result = await this.auth.signOut();
-    this.clear();
+    await this.clear();
     return result;
   }
 
@@ -91,6 +95,9 @@ export class SessionStore {
       this.status.set('signedOut');
       return;
     }
+    // The cache learns whose it is (and empties itself if it was someone else's) before anything can read it.
+    await this.bindCache(stored.session.user.id);
+    if (generation !== this.generation) return;
     this.status.set('signedIn');
     this.expired.set(stored.expired);
     if (stored.expired) {
@@ -108,12 +115,14 @@ export class SessionStore {
       this.expired.set(false);
       await this.loadDerived();
     } else if (this.network.isOnline()) {
-      this.clear();
+      void this.clear();
     }
   }
 
   /** Loads the person's assurance level and memberships first, then reports them signed in: guards that run on the change must see them. */
   private async signedIn(): Promise<void> {
+    const stored = await this.auth.getStoredSession();
+    if (stored) await this.bindCache(stored.session.user.id);
     this.expired.set(false);
     await this.loadDerived();
     this.status.set('signedIn');
@@ -121,7 +130,7 @@ export class SessionStore {
 
   private onAuthEvent(event: string): void {
     if (event === 'SIGNED_OUT') {
-      this.clear();
+      void this.clear();
     } else if (REFRESH_EVENTS.has(event)) {
       // Never call back into Auth from inside its own listener; do it on the next turn.
       setTimeout(() => {
@@ -144,11 +153,19 @@ export class SessionStore {
     if (memberships.ok) this.memberships.set(memberships.value);
   }
 
-  private clear(): void {
+  private async bindCache(userId: string): Promise<void> {
+    this.userId.set(userId);
+    await this.cache.bindUser(userId);
+  }
+
+  /** Ends the local session and empties the cache: nothing one person read stays on the device for the next. */
+  private clear(): Promise<void> {
     this.generation++;
     this.status.set('signedOut');
     this.expired.set(false);
+    this.userId.set(null);
     this.assurance.set(NO_ASSURANCE);
     this.memberships.set([]);
+    return this.cache.clear().catch(() => undefined);
   }
 }

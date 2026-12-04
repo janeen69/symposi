@@ -7,7 +7,11 @@ The attendee app SHALL load the person's event list and the opened event through
 
 #### Scenario: Event list offline
 - **WHEN** a signed-in person with a populated cache opens the app offline
-- **THEN** their events are listed from the cache and the offline indicator uses the label key `shell.offline.title`
+- **THEN** their events are listed from the cache, with the label key `shell.refresh.offline_stale` shown when the stored list is stale
+
+#### Scenario: Nothing stored and offline
+- **WHEN** a signed-in person with nothing stored opens the app offline
+- **THEN** the offline state is shown with the label key `shell.offline.title`
 
 #### Scenario: Event list refreshes in place
 - **WHEN** the cached list is stale and the device is online

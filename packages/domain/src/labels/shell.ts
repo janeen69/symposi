@@ -35,6 +35,12 @@ export const SHELL_LABELS = {
   'shell.mfa.code_label': 'Authenticator code',
   'shell.mfa.confirm': 'Confirm',
   'shell.mfa.challenge_title': 'Confirm it is you',
+  'shell.refresh.button': 'Refresh',
+  'shell.refresh.updating': 'Updating',
+  'shell.refresh.updated': 'Updated',
+  'shell.refresh.try_again_later': 'You have just refreshed. Please wait a moment before trying again.',
+  'shell.refresh.failed': 'We could not update this. Showing the last saved information.',
+  'shell.refresh.offline_stale': 'You are offline. Showing the last saved information.',
   'shell.error.generic': 'Something went wrong. Please try again.',
   'shell.error.not_allowed': 'You do not have access to this.',
 } as const;

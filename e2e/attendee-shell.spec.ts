@@ -164,7 +164,7 @@ test('the 360px layout has no horizontal scroll', async ({ page }) => {
   }
 });
 
-test('offline with a stored session the shell still opens, and the events load when the network returns', async ({ page, context }) => {
+test('offline with a stored session the shell still opens, with the events already seen, and they refresh when the network returns', async ({ page, context }) => {
   const email = await newMember('attendee');
   const other = await event('live');
   await addMembership(other.orgId, other.eventId, { email }, ['attendee']);
@@ -173,6 +173,7 @@ test('offline with a stored session the shell still opens, and the events load w
     await page.evaluate(() => navigator.serviceWorker.ready);
     await signIn(page, email);
     await expect(shown(page, 'events-title')).toBeVisible();
+    await expect(shown(page, 'open-event')).toHaveCount(2); // loaded online, so now stored on the device
     await page.reload(); // the service worker controls the page from the next load
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
@@ -183,10 +184,11 @@ test('offline with a stored session the shell still opens, and the events load w
     await page.reload();
     await expect(shown(page, 'events-title')).toBeVisible(); // signed in from the stored session, no sign-in screen
     await expect(page.getByTestId('google')).toHaveCount(0);
-    await expect(shown(page, 'offline')).toBeVisible();
+    await expect(shown(page, 'open-event')).toHaveCount(2); // the stored events, not an empty offline page
+    await expect(shown(page, 'refresh-updated')).toBeVisible(); // when it was last updated (fresh, so no offline notice is needed)
     await context.unroute('**/127.0.0.1:54321/**', cutOff);
     await context.setOffline(false);
-    await expect(shown(page, 'open-event')).toHaveCount(2); // loaded again once the network is back
+    await expect(shown(page, 'open-event')).toHaveCount(2);
   } finally {
     await removeMember(email);
   }

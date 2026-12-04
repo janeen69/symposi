@@ -5,6 +5,8 @@ import { createEventLabelResolver, type EventLabelResolver } from '@symposi/labe
 export type ShellOptions = {
   /** Open the event straight away when a person has exactly one (attendee yes; organisers always see the list). */
   autoOpenSingleEvent: boolean;
+  /** Show when the list was last updated and a refresh button (attendee yes: its data is cached; manage always asks the server). */
+  showRefresh?: boolean;
 };
 
 export const SHELL_OPTIONS = new InjectionToken<ShellOptions>('SHELL_OPTIONS', { providedIn: 'root', factory: () => ({ autoOpenSingleEvent: false }) });

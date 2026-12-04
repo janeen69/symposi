@@ -5,6 +5,7 @@ import { provideIonicAngular } from '@ionic/angular';
 import { EVENT_LIST_STATUSES, SHELL_OPTIONS, provideSignedOutRedirect, provideSymposi } from '@symposi/angular-core';
 import { environment } from '../environments/environment';
 import { appRoutes } from './app.routes';
+import { provideOffline } from './offline.providers';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -16,7 +17,9 @@ export const appConfig: ApplicationConfig = {
     // Attendees open only current events; a person who is also an organiser would otherwise see drafts here.
     { provide: EVENT_LIST_STATUSES, useValue: ['published', 'live'] },
     // A person with exactly one event goes straight to it.
-    { provide: SHELL_OPTIONS, useValue: { autoOpenSingleEvent: true } },
+    { provide: SHELL_OPTIONS, useValue: { autoOpenSingleEvent: true, showRefresh: true } },
+    // Events and labels are read from the local cache and refreshed only when stale (packages/offline).
+    provideOffline(),
     provideSymposi({ supabaseUrl: environment.supabaseUrl, supabaseAnonKey: environment.supabaseAnonKey }),
     // App shell caching for offline use. Production builds only (the dev server has no ngsw.json).
     provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' }),
