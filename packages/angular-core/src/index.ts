@@ -1,5 +1,7 @@
 export * from './lib/cached-reads';
 export * from './lib/active-event';
+export * from './lib/content-editor';
+export * from './lib/editing';
 export * from './lib/event-content';
 export * from './lib/event-list';
 export * from './lib/event-locator';

@@ -1,5 +1,5 @@
 /** What an action entry does. The page decides how (routing, sign-out); the shell only reports it. */
-export type MenuAction = 'switchEvent' | 'signOut';
+export type MenuAction = 'switchEvent' | 'showEvents' | 'signOut';
 
 /**
  * One entry of the attendee side menu, as configuration: the app supplies the list and the shell

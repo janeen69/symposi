@@ -4,9 +4,10 @@
 import { AUTH_LABELS } from './auth';
 import { CONTENT_LABELS } from './content';
 import { LABELS_ERROR_LABELS } from './labels';
+import { MANAGE_LABELS } from './manage';
 import { SHELL_LABELS } from './shell';
 
-export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS, ...CONTENT_LABELS, ...SHELL_LABELS } as const;
+export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS, ...CONTENT_LABELS, ...MANAGE_LABELS, ...SHELL_LABELS } as const;
 export type LabelKey = keyof typeof LABEL_DEFAULTS;
 export const LABEL_KEYS = Object.keys(LABEL_DEFAULTS) as LabelKey[];
 
@@ -14,6 +15,16 @@ export const LABEL_KEYS = Object.keys(LABEL_DEFAULTS) as LabelKey[];
 export const LABEL_KEY_PATTERN = /^[a-z][a-z0-9_]*([.][a-z][a-z0-9_]*)+$/;
 export const LABEL_KEY_MAX_LENGTH = 100;
 export const LABEL_VALUE_MAX_LENGTH = 2000;
+
+/**
+ * Keys that belong to the organiser's own screens (any key with a `manage` segment) or report their
+ * save errors (`content.error.*`, `labels.error.*`). They are not per-event attendee wording.
+ */
+export const isOrganiserLabelKey = (key: string): boolean =>
+  key.split('.').includes('manage') || key.startsWith('content.error.') || key.startsWith('labels.error.');
+
+/** The keys an organiser may reword for an event: every key except the organiser's own (see isOrganiserLabelKey). */
+export const ATTENDEE_LABEL_KEYS: LabelKey[] = LABEL_KEYS.filter((k) => !isOrganiserLabelKey(k));
 
 export const isLabelKey = (value: unknown): value is LabelKey =>
   typeof value === 'string' && Object.prototype.hasOwnProperty.call(LABEL_DEFAULTS, value);

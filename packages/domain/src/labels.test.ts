@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   AUTH_LABELS, LABEL_DEFAULTS, LABEL_KEY_MAX_LENGTH, LABEL_KEY_PATTERN, LABEL_KEYS, LABEL_VALUE_MAX_LENGTH,
-  LABELS_ERROR_LABELS, isLabelKey, labelParams, paramsOf, registryIssues, validateLabelOverride,
+  ATTENDEE_LABEL_KEYS, LABELS_ERROR_LABELS, MANAGE_LABELS, isLabelKey, isOrganiserLabelKey, labelParams, paramsOf, registryIssues, validateLabelOverride,
 } from './index';
 
 // ------------------------------------------------------------------------- registry
@@ -130,4 +130,31 @@ test('the key pattern and limits match the event_labels CHECK constraints in the
   const valueCheck = sql.match(/CONSTRAINT "event_labels_value_check" CHECK \(([^\n]*)\)/);
   assert.ok(valueCheck, 'event_labels_value_check is in the migrations');
   assert.ok(valueCheck[1].includes(`<= ${LABEL_VALUE_MAX_LENGTH}`), 'the value length limit matches');
+});
+
+test('the organiser screens have registered labels with non-blank defaults and usable placeholders', () => {
+  for (const [key, text] of Object.entries(MANAGE_LABELS)) {
+    assert.ok(isLabelKey(key), `${key} is in the registry`);
+    assert.ok(/\S/.test(text), key);
+    assert.equal(LABEL_DEFAULTS[key as keyof typeof LABEL_DEFAULTS], text);
+  }
+  assert.deepEqual(labelParams('manage.common.characters'), ['count', 'max']);
+  assert.deepEqual(labelParams('manage.overview.published_of'), ['published', 'total']);
+  assert.deepEqual(labelParams('manage.faq.delete_group_body'), ['count']);
+});
+
+test('the Wording list leaves out the organiser’s own keys and keeps the attendee-facing ones', () => {
+  for (const k of ['manage.nav.faq', 'manage.common.save', 'shell.manage.menu', 'shell.manage.read_only', 'faq.manage.group_hidden', 'content.error.generic', 'labels.error.not_allowed']) {
+    assert.equal(isOrganiserLabelKey(k), true, k);
+    assert.ok(!ATTENDEE_LABEL_KEYS.includes(k as never), k);
+  }
+  for (const k of ['faq.title', 'venues.title', 'home.intro', 'nav.home', 'shell.signout', 'shell.error.generic', 'pages.not_found']) {
+    assert.equal(isOrganiserLabelKey(k), false, k);
+    assert.ok(ATTENDEE_LABEL_KEYS.includes(k as never), k);
+  }
+});
+
+test('a key with a manage segment is never offered for rewording, however it is named', () => {
+  assert.ok(ATTENDEE_LABEL_KEYS.every((k) => !k.split('.').includes('manage')));
+  assert.ok(ATTENDEE_LABEL_KEYS.length > 0 && ATTENDEE_LABEL_KEYS.length < LABEL_KEYS.length);
 });

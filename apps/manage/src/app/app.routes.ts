@@ -12,7 +12,23 @@ export const appRoutes: Route[] = [
   // Everything below needs an organiser role and an AAL2 session (a convenience: the database enforces it).
   { path: '', pathMatch: 'full', component: EventListPage, canActivate: [requireOrganiserAal2], resolve: { events: eventListResolver } },
   { path: 'choose-event', component: EventChooserPage, canActivate: [requireOrganiserAal2] },
-  { path: 'e/:slug', component: EventShellPage, canActivate: [requireOrganiserAal2], resolve: { event: eventResolver } },
+  // The event's areas are children, loaded on demand; the event is resolved once for all of them.
+  {
+    path: 'e/:slug',
+    component: EventShellPage,
+    canActivate: [requireOrganiserAal2],
+    resolve: { event: eventResolver },
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./event/overview.page').then((m) => m.OverviewPage) },
+      { path: 'pages', loadComponent: () => import('./event/pages-list.page').then((m) => m.PagesListPage) },
+      { path: 'pages/new', loadComponent: () => import('./event/page-edit.page').then((m) => m.PageEditPage) },
+      { path: 'pages/:id', loadComponent: () => import('./event/page-edit.page').then((m) => m.PageEditPage) },
+      { path: 'faq', loadComponent: () => import('./event/faq.page').then((m) => m.FaqEditPage) },
+      { path: 'venues', loadComponent: () => import('./event/venues.page').then((m) => m.VenuesEditPage) },
+      { path: 'wording', loadComponent: () => import('./event/wording.page').then((m) => m.WordingPage) },
+      { path: '**', redirectTo: '' },
+    ],
+  },
   // Developer run-up screen. Not registered in production builds.
   ...(isDevMode() ? [{ path: 'dev/smoke', loadComponent: () => import('./dev/smoke.page').then((m) => m.ManageSmokePage) } satisfies Route] : []),
   { path: '**', redirectTo: '' },

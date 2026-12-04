@@ -24,6 +24,14 @@ describe('manage routes', () => {
     expect(route('e/:slug')?.resolve).toEqual({ event: eventResolver });
   });
 
+  it('an event’s areas are lazy children of the guarded, resolved event route', () => {
+    const children = route('e/:slug')?.children ?? [];
+    expect(children.map((c) => c.path)).toEqual(['', 'pages', 'pages/new', 'pages/:id', 'faq', 'venues', 'wording', '**']);
+    for (const c of children.filter((c) => c.path !== '**')) expect(c.loadComponent, String(c.path)).toBeTypeOf('function');
+    expect(children.at(-1)?.redirectTo).toBe('');
+    for (const c of children) expect(c.canActivate, String(c.path)).toBeUndefined(); // the parent's guard covers them
+  });
+
   it('no route other than the public and session-only ones skips the organiser guard', () => {
     const open = new Set(['sign-in', 'mfa/enrol', 'mfa/challenge', 'no-access', '**', 'dev/smoke']);
     for (const r of appRoutes) if (!open.has(r.path ?? '')) expect(r.canActivate, String(r.path)).toEqual([requireOrganiserAal2]);

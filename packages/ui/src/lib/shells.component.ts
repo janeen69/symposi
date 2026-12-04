@@ -93,7 +93,7 @@ export class AttendeeShellComponent {
  */
 @Component({
   selector: 'sym-manage-shell',
-  imports: [IonButtons, IonContent, IonHeader, IonItem, IonLabel, IonList, IonMenu, IonMenuButton, IonMenuToggle, IonSplitPane, IonTitle, IonToolbar],
+  imports: [IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonMenu, IonMenuButton, IonMenuToggle, IonSplitPane, IonTitle, IonToolbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-split-pane contentId="manage-main" [when]="splitPaneQuery">
@@ -104,8 +104,19 @@ export class AttendeeShellComponent {
         <ion-content>
           <ion-list>
             <ion-menu-toggle [autoHide]="false">
-              <ion-item button data-testid="menu-events" (click)="showEvents.emit()"><ion-label>{{ labels().t('shell.events.title') }}</ion-label></ion-item>
-              <ion-item button data-testid="menu-sign-out" (click)="signOut.emit()"><ion-label>{{ labels().t('shell.signout') }}</ion-label></ion-item>
+              @for (entry of entries(); track entry.id) {
+                <ion-item
+                  button
+                  [detail]="false"
+                  [attr.data-testid]="'menu-' + entry.id"
+                  [attr.aria-current]="entry.id === activeId() ? 'page' : null"
+                  [color]="entry.id === activeId() ? 'primary' : null"
+                  (click)="choose(entry)"
+                >
+                  @if (entry.icon) { <ion-icon slot="start" [name]="entry.icon" aria-hidden="true" /> }
+                  <ion-label>{{ labels().t(entry.labelKey) }}</ion-label>
+                </ion-item>
+              }
             </ion-menu-toggle>
           </ion-list>
         </ion-content>
@@ -139,10 +150,21 @@ export class ManageShellComponent {
   readonly colours = input<EventColours | null>(null);
   /** Viewers see a notice and no editing entry points. */
   readonly readOnly = input(false);
+  /** The menu, in order: the areas first, then the actions ("Your events", "Sign out"). */
+  readonly entries = input<readonly MenuEntry[]>([]);
+  /** The `id` of the entry for the area that is open. */
+  readonly activeId = input<string | null>(null);
+  readonly navigate = output<MenuEntry>();
   readonly signOut = output<void>();
   readonly showEvents = output<void>();
 
   constructor() {
     useEventTheme(() => this.colours());
+  }
+
+  protected choose(entry: MenuEntry): void {
+    if (entry.action === 'signOut') this.signOut.emit();
+    else if (entry.action === 'showEvents') this.showEvents.emit();
+    else this.navigate.emit(entry);
   }
 }

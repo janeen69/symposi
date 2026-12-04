@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { mailCount, signInCode, signInWithCode, sql, uniqueEmail, waitForMail } from '../tests/integration/harness';
+import { mailCount, signInCode, signInWithCode, sql, totp, uniqueEmail, waitForMail } from '../tests/integration/harness';
 
 export const DEMO_ORG = '00000000-0000-0000-0000-00000000d000';
 export const DEMO_EVENT = '00000000-0000-0000-0000-00000000d001';
@@ -81,4 +81,17 @@ export async function only(page: Page, testId: string) {
 export async function openMenu(page: Page) {
   await (await only(page, 'menu-toggle')).click();
   await expect(page.locator('ion-menu.show-menu')).toHaveCount(1);
+}
+
+/** Signs in to the manage app and enrols an authenticator on the enrolment screen; returns the secret. Ends on the event list (AAL2). */
+export async function enrolOrganiser(page: Page, email: string, app = 'http://localhost:4201'): Promise<string> {
+  await page.goto(`${app}/`);
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/mfa\/enrol/);
+  await expect(page.getByTestId('qr')).toBeVisible();
+  const secret = await page.getByTestId('secret').innerText();
+  await field(page, 'mfa-code').fill(totp(secret));
+  await page.getByTestId('mfa-confirm').click();
+  await expect(shown(page, 'events-title')).toBeVisible();
+  return secret;
 }

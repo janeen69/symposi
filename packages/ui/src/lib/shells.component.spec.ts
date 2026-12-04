@@ -95,34 +95,60 @@ describe('AttendeeShellComponent', () => {
   });
 });
 
+const MANAGE_ENTRIES: MenuEntry[] = [
+  { id: 'overview', labelKey: 'manage.nav.overview', icon: 'speedometer-outline', path: '' },
+  { id: 'pages', labelKey: 'manage.nav.pages', icon: 'document-text-outline', path: 'pages' },
+  { id: 'faq', labelKey: 'manage.nav.faq', icon: 'help-circle-outline', path: 'faq' },
+  { id: 'venues', labelKey: 'manage.nav.venues', icon: 'location-outline', path: 'venues' },
+  { id: 'wording', labelKey: 'manage.nav.wording', icon: 'text-outline', path: 'wording' },
+  { id: 'events', labelKey: 'shell.events.title', icon: 'albums-outline', action: 'showEvents' },
+  { id: 'sign-out', labelKey: 'shell.signout', icon: 'log-out-outline', action: 'signOut' },
+];
+const manageItems = (host: HTMLElement) => [...host.querySelectorAll('ion-menu ion-item')] as HTMLElement[];
+
 describe('ManageShellComponent', () => {
   it('moves the menu beside the content from 1024px', () => {
     expect(ManageShellComponent.SPLIT_PANE_QUERY).toBe('(min-width: 1024px)');
-    const { host } = create(ManageShellComponent);
+    const { host } = create(ManageShellComponent, { entries: MANAGE_ENTRIES });
     const pane = host.querySelector('ion-split-pane') as HTMLElement & { when: string };
     expect(pane.when).toBe('(min-width: 1024px)');
   });
 
   it('has a menu behind a toggle for narrower screens, and label-driven text', () => {
-    const { host, fixture } = create(ManageShellComponent);
+    const { host, fixture } = create(ManageShellComponent, { entries: MANAGE_ENTRIES });
     expect(host.querySelector('ion-menu')).not.toBeNull();
     expect(host.querySelector('[data-testid="menu-toggle"]')).not.toBeNull();
-    expect(literalText(fixture).replace('SpringSummit', '')).toBe('');
+    expect(literalText(fixture).replace(/SpringSummit/g, '')).toBe('');
   });
 
-  it('emits sign-out and show-events from the menu', () => {
-    const { host, instance } = create(ManageShellComponent);
+  it('draws the configured entries in order with their icons, the areas first and the actions last', () => {
+    const { host } = create(ManageShellComponent, { entries: MANAGE_ENTRIES });
+    expect(manageItems(host).map((i) => i.getAttribute('data-testid'))).toEqual(MANAGE_ENTRIES.map((e) => `menu-${e.id}`));
+    expect(manageItems(host).map((i) => (i.querySelector('ion-icon') as (HTMLElement & { name?: string }) | null)?.name)).toEqual(MANAGE_ENTRIES.map((e) => e.icon));
+  });
+
+  it('shows an entry without an icon or with an unknown one, and marks the open area', () => {
+    const { host } = create(ManageShellComponent, { entries: [{ id: 'a', labelKey: 'manage.nav.faq', path: 'faq' }, { id: 'b', labelKey: 'manage.nav.pages', icon: 'nope', path: 'pages' }], activeId: 'b' });
+    expect(manageItems(host)).toHaveLength(2);
+    expect(manageItems(host)[0].querySelector('ion-icon')).toBeNull();
+    expect(manageItems(host).map((i) => i.getAttribute('aria-current'))).toEqual([null, 'page']);
+  });
+
+  it('reports a chosen area, show-events and sign-out from the menu', () => {
+    const { host, instance } = create(ManageShellComponent, { entries: MANAGE_ENTRIES });
     const seen: string[] = [];
+    instance.navigate.subscribe((e) => seen.push(`go:${e.path}`));
     instance.signOut.subscribe(() => seen.push('out'));
     instance.showEvents.subscribe(() => seen.push('events'));
+    (host.querySelector('[data-testid="menu-faq"]') as HTMLElement).click();
     (host.querySelector('[data-testid="menu-sign-out"]') as HTMLElement).click();
     (host.querySelector('[data-testid="menu-events"]') as HTMLElement).click();
-    expect(seen).toEqual(['out', 'events']);
+    expect(seen).toEqual(['go:faq', 'out', 'events']);
   });
 
   it('shows the read-only notice for viewers only', () => {
-    expect(create(ManageShellComponent).host.querySelector('[data-testid="read-only"]')).toBeNull();
-    const viewer = create(ManageShellComponent, { readOnly: true });
+    expect(create(ManageShellComponent, { entries: MANAGE_ENTRIES }).host.querySelector('[data-testid="read-only"]')).toBeNull();
+    const viewer = create(ManageShellComponent, { entries: MANAGE_ENTRIES, readOnly: true });
     expect(viewer.host.querySelector('[data-testid="read-only"]')?.textContent).toContain('[shell.manage.read_only]');
   });
 });

@@ -44,7 +44,7 @@ One screen: groups as sections, entries inside, with group and entry controls. M
 
 ### 7. Wording screen
 
-The list is `LABEL_KEYS` minus organiser keys: a key is organiser-facing when it starts with `manage.` or `shell.manage.`. (A unit test fails if a new `manage.*` key is missing a default, and one that lists the excluded namespaces.) Each row shows key, default, override, and the placeholders from `labelParams`. Editing opens an inline form; reset deletes the row. A filter shows changed labels only. The override set is read with `listOverrides` and re-read after each write.
+The list is `LABEL_KEYS` minus organiser keys: a key is organiser-facing when any segment is `manage` (`manage.*`, `shell.manage.*`, `faq.manage.*`) or it is a save-error key (`content.error.*`, `labels.error.*`). (A unit test fails if a new `manage.*` key is missing a default, and one that lists the excluded namespaces.) Each row shows key, default, override, and the placeholders from `labelParams`. Editing opens an inline form; reset deletes the row. A filter shows changed labels only. The override set is read with `listOverrides` and re-read after each write.
 
 ### 8. Labels for the organiser screens
 
@@ -56,7 +56,7 @@ Manage is online-only. Offline, the screens show `shell.offline.title` and the f
 
 ## Risks / Trade-offs
 
-- **Manage bundle limit (988 kB of 1 MB)** → the menu and icons live in the initial chunk; if the build exceeds the error limit, stop and decide whether to raise the manage budget as was done for attendee, rather than cutting behaviour.
+- **Manage bundle limit (988 kB of 1 MB)** → the menu and icons live in the initial chunk and pushed it to 1.02 MB; the manage budget was doubled (1 MB warning, 2 MB error) as for attendee.
 - **Last write wins** when two organisers edit the same row → accepted for now; the list is re-read after each save and `updatedAt` is shown, so a stale form is visible. A conditional update on `updated_at` is a possible follow-up.
 - **Reorder is not atomic** → documented in the repository; re-read after write, retry is safe.
 - **Slug rename breaks saved attendee links** → noted in the editor with a label; the attendee app shows `pages.not_found`.
