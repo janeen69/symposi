@@ -3,12 +3,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveEventStore, DEFAULT_LABELS, MarkdownComponent, ScheduleStore } from '@symposi/angular-core';
 import { formatInZone } from '@symposi/domain';
+import { BookmarkButtonComponent } from './bookmark-button.component';
 import { ScheduleGateComponent, ScheduleStatusComponent } from './schedule-status.component';
 
 /** One published session with its details and published speakers. Text is plain; abstract and biographies render from the Markdown tree. */
 @Component({
   selector: 'sym-session-page',
-  imports: [RouterLink, MarkdownComponent, ScheduleGateComponent, ScheduleStatusComponent],
+  imports: [RouterLink, BookmarkButtonComponent, MarkdownComponent, ScheduleGateComponent, ScheduleStatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sym-schedule-status />
@@ -17,6 +18,7 @@ import { ScheduleGateComponent, ScheduleStatusComponent } from './schedule-statu
         <article data-testid="session">
           <h1>{{ s.title }}</h1>
           <p data-testid="session-when">{{ day() }}, {{ labels().t('schedule.session.time', { start: time(s.startAt), end: time(s.endAt) }) }}</p>
+          <sym-bookmark-button [sessionId]="s.id" />
           <p data-testid="session-zone">{{ labels().t('schedule.time_zone', { timezone: timeZone() }) }}</p>
           <dl>
             @if (room(); as r) { <dt>{{ labels().t('schedule.session.room') }}</dt><dd data-testid="session-room">{{ r }}</dd> }

@@ -15,4 +15,9 @@ export const SCHEDULE_LABELS = {
   'schedule.session.speakers': 'Speakers',
   'schedule.session.back': 'Back to the schedule',
   'schedule.session.not_found': 'This session is not available.',
+  'schedule.bookmark.add': 'Add to my schedule',
+  'schedule.bookmark.remove': 'Remove from my schedule',
+  'schedule.bookmark.pending': 'Will be saved when you are back online.',
+  'schedule.mine': 'My schedule',
+  'schedule.mine_empty': 'You have not added any sessions yet.',
 } as const;

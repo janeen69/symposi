@@ -1,9 +1,9 @@
 import { InjectionToken, Injector, inject } from '@angular/core';
-import type { ContentRepository, EventContent, EventSummary, EventsRepository, Schedule, ScheduleRepository } from '@symposi/data-access';
+import type { Bookmark, BookmarksRepository, ContentRepository, EventContent, EventSummary, EventsRepository, Schedule, ScheduleRepository } from '@symposi/data-access';
 import type { CachedResult, EventStatus, Live } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import { NETWORK } from './network';
-import { CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY } from './symposi';
+import { BOOKMARKS_REPOSITORY, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY } from './symposi';
 
 /**
  * An event's content as one result: the four tables together. Same flags as `CachedResult`:
@@ -126,6 +126,8 @@ export interface CachedReads {
   schedule(eventId: string): Promise<LiveSchedule>;
   /** The refresh button for the schedule: each table is refused (no request) inside its own minimum interval. */
   refreshSchedule(eventId: string): Promise<ScheduleResult>;
+  /** The person's own bookmarks in the event (one cached table; the attendee app supplies the cache-backed one). */
+  bookmarks(eventId: string): Promise<Live<Bookmark>>;
   /** The event's label overrides: the best available, empty when there are none or they cannot be read. */
   eventLabels(eventId: string): Promise<LabelRow[]>;
 }
@@ -177,7 +179,14 @@ export const CACHED_READS = new InjectionToken<CachedReads>('CACHED_READS', {
       const r = await schedules().listSchedule(eventId);
       return r.ok ? { ...none(false), data: r.value, lastRefreshedAt: Date.now() } : none(!network.isOnline(), r.labelKey);
     };
+    const bookmarkRepo = () => injector.get(BOOKMARKS_REPOSITORY) as Pick<BookmarksRepository, 'list'>;
+    const bookmarkResult = async (eventId: string): Promise<CachedResult<Bookmark>> => {
+      if (!network.isOnline()) return { data: [], refreshing: false, lastRefreshedAt: null, error: null, offline: true, nextRefreshAllowedAt: null };
+      const r = await bookmarkRepo().list(eventId);
+      return { data: r.ok ? r.value : [], refreshing: false, lastRefreshedAt: r.ok ? Date.now() : null, error: r.ok ? null : r.labelKey, offline: !r.ok && !network.isOnline(), nextRefreshAllowedAt: null };
+    };
     return {
+      bookmarks: async (eventId) => staticLive(await bookmarkResult(eventId)),
       schedule: async (eventId) => {
         const value = await scheduleResult(eventId);
         return { get: () => value, subscribe: () => () => undefined, done: () => Promise.resolve(value) };

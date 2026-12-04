@@ -1,9 +1,9 @@
 import { EnvironmentProviders, Injector, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
-import { CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SCHEDULE_REPOSITORY, SessionStore, combineContent, combineSchedule, mergeContent, mergeSchedule, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
-import type { EventSummary, FaqEntry, FaqGroup, InfoPage, Room, Session, SessionSpeaker, SessionType, Speaker, Track, Venue } from '@symposi/data-access';
+import { BOOKMARKS_REPOSITORY, BOOKMARK_WRITES, CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SCHEDULE_REPOSITORY, SessionStore, combineContent, combineSchedule, mergeContent, mergeSchedule, type BookmarkWrites, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
+import type { Bookmark, BookmarksRepository, EventSummary, FaqEntry, FaqGroup, InfoPage, Room, Session, SessionSpeaker, SessionType, Speaker, Track, Venue } from '@symposi/data-access';
 import type { EventStatus } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
-import type { CachedReader, CacheStore, Clock, FetchResult } from '@symposi/offline';
+import type { CachedReader, CacheStore, Clock, FetchResult, Handler, Outbox } from '@symposi/offline';
 
 /** Label overrides have no id of their own: the key is unique within an event. */
 type StoredLabel = LabelRow & { id: string };
@@ -21,6 +21,7 @@ type StoredLabel = LabelRow & { id: string };
 export function provideOffline(options: { store?: CacheStore; clock?: Clock } = {}): EnvironmentProviders {
   return makeEnvironmentProviders([
     { provide: READER, useFactory: () => lazyReader(inject(Injector), inject(NETWORK), options) },
+    { provide: BOOKMARK_WRITES, useFactory: (): BookmarkWrites => bookmarkWrites(inject(READER)) },
     {
       provide: CACHE_LIFECYCLE,
       useFactory: () => {
@@ -43,30 +44,85 @@ export function provideOffline(options: { store?: CacheStore; clock?: Clock } = 
   ]);
 }
 
-type ReaderLoader = () => Promise<CachedReader>;
+/** Loads the offline package once. Calling it gives the reader; `.outbox()` gives the queue of writes that shares its store. */
+type ReaderLoader = (() => Promise<CachedReader>) & { outbox(): Promise<Outbox> };
 const READER = new InjectionToken<ReaderLoader>('OFFLINE_READER');
 
 /** Creates the reader on first use (loading `@symposi/offline`), and starts refreshing stale tables on foreground and reconnect. */
 function lazyReader(injector: Injector, network: Network, options: { store?: CacheStore; clock?: Clock }): ReaderLoader {
-  let loading: Promise<CachedReader> | null = null;
-  return () =>
-    (loading ??= import('@symposi/offline').then(({ CacheDb, CachedReader, DexieStore, RefreshCoordinator, ResilientStore }) => {
-      const reader = new CachedReader({
-        clock: options.clock,
-        store: options.store ?? new ResilientStore(new DexieStore(new CacheDb())),
-        // Looked up when used: SessionStore itself depends on the cache lifecycle above.
-        canFetch: () => network.isOnline() && !injector.get(SessionStore).expired(),
-      });
-      new RefreshCoordinator(reader, {
-        onForeground: (cb) => {
+  let loading: Promise<{ reader: CachedReader; outbox: Outbox }> | null = null;
+  const load = () =>
+    (loading ??= import('@symposi/offline').then(({ CacheDb, CachedReader, DexieStore, Outbox, RefreshCoordinator, ResilientStore }) => {
+      // Looked up when used: SessionStore itself depends on the cache lifecycle above.
+      const session = () => injector.get(SessionStore);
+      const canFetch = () => network.isOnline() && !session().expired();
+      const store = options.store ?? new ResilientStore(new DexieStore(new CacheDb()));
+      const reader = new CachedReader({ clock: options.clock, store, canFetch });
+      const triggers = {
+        onForeground: (cb: () => void) => {
           const handler = () => document.visibilityState === 'visible' && cb();
           document.addEventListener('visibilitychange', handler);
           return () => document.removeEventListener('visibilitychange', handler);
         },
-        onOnline: (cb) => network.onOnline(cb),
-      }).start();
-      return reader;
+        onOnline: (cb: () => void) => network.onOnline(cb),
+      };
+      new RefreshCoordinator(reader, triggers).start();
+      const outbox = new Outbox({
+        store, reader, clock: options.clock, canSend: canFetch, userId: () => session().userId(),
+        handlers: bookmarkHandlers(() => injector.get(BOOKMARKS_REPOSITORY)),
+        // A write the server refused for good: bring the cached bookmarks back in line with the server.
+        onDropped: (record) => void reader.refresh<Bookmark>('bookmarks', record.scopeId, () => injector.get(BOOKMARKS_REPOSITORY).list(record.scopeId)),
+      });
+      outbox.start(triggers);
+      return { reader, outbox };
     }));
+  const loader = (async () => (await load()).reader) as ReaderLoader;
+  loader.outbox = async () => (await load()).outbox;
+  return loader;
+}
+
+/** Sends bookmark writes through the repository. A refusal by the database is permanent; anything else is retried. */
+function bookmarkHandlers(repo: () => BookmarksRepository): Record<string, Handler> {
+  type Add = { organisationId: string; eventId: string; sessionId: string };
+  return {
+    'bookmark.add': async (payload: Add) => {
+      const r = await repo().add({ organisationId: payload.organisationId, eventId: payload.eventId }, payload.sessionId);
+      if (!r.ok) return { ok: false, labelKey: r.labelKey, permanent: r.labelKey === 'content.error.not_allowed' };
+      const row: Bookmark = { id: payload.sessionId, organisationId: payload.organisationId, eventId: payload.eventId, sessionId: payload.sessionId, createdAt: new Date().toISOString() };
+      return { ok: true, apply: { table: 'bookmarks', upsert: [row] } };
+    },
+    'bookmark.remove': async (payload: { sessionId: string }) => {
+      const r = await repo().remove(payload.sessionId);
+      if (!r.ok) return { ok: false, labelKey: r.labelKey, permanent: r.labelKey === 'content.error.not_allowed' };
+      return { ok: true, apply: { table: 'bookmarks', remove: [payload.sessionId] } };
+    },
+  } as Record<string, Handler>;
+}
+
+/** The bookmark port for the screens: changes go to the outbox (stored first, sent in order), and what is still queued can be read back. */
+function bookmarkWrites(loadReader: ReaderLoader): BookmarkWrites {
+  const readable = (o: { kind: string; payload: unknown }) => ({ sessionId: (o.payload as { sessionId: string }).sessionId, bookmarked: o.kind === 'bookmark.add' });
+  return {
+    async set(scope, sessionId, bookmarked) {
+      const outbox = await loadReader.outbox();
+      await outbox.enqueue(bookmarked ? 'bookmark.add' : 'bookmark.remove', `bookmark:${sessionId}`, { ...scope, sessionId }, scope.eventId);
+    },
+    async pending(eventId) {
+      return (await (await loadReader.outbox()).pending()).filter((o) => o.scopeId === eventId).map(readable);
+    },
+    subscribe(listener) {
+      let off: (() => void) | null = null;
+      let closed = false;
+      void loadReader.outbox().then((outbox) => {
+        if (closed) return;
+        off = outbox.subscribe(listener);
+      });
+      return () => {
+        closed = true;
+        off?.();
+      };
+    },
+  };
 }
 
 function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads {
@@ -100,10 +156,17 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
     sessionSpeakers: () => schedule().listSessionSpeakers(id),
   });
 
+  const bookmarkFetcher = (id: string) => () => injector.get(BOOKMARKS_REPOSITORY).list(id);
+
   return {
+    async bookmarks(eventId) {
+      return (await loadReader()).read<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId));
+    },
+
     async schedule(eventId) {
       const reader = await loadReader();
       const f = scheduleFetchers(eventId);
+      void reader.read<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId)); // the person's bookmarks are kept fresh with the schedule they belong to
       const [tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers] = await Promise.all([
         reader.read<Track>('tracks', eventId, f.tracks),
         reader.read<Room>('rooms', eventId, f.rooms),
@@ -118,6 +181,7 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
     async refreshSchedule(eventId) {
       const reader = await loadReader();
       const f = scheduleFetchers(eventId);
+      void reader.refresh<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId));
       const [tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers] = await Promise.all([
         reader.refresh<Track>('tracks', eventId, f.tracks),
         reader.refresh<Room>('rooms', eventId, f.rooms),

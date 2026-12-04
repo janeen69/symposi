@@ -43,6 +43,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bookmarks": {
+                  Row: {
+                    "created_at": string,"event_id": string,"organisation_id": string,"session_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"organisation_id": string,"session_id": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"organisation_id"?: string,"session_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookmarks_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "bookmarks_session_fk"
+      columns: ["event_id","session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
                 },"email_verification_challenges": {
                   Row: {
                     "attempts": number,"code_hash": string,"consumed_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"user_id": string,"voided_at": string | null

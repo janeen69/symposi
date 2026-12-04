@@ -1,7 +1,7 @@
 import type { CachedResult, LabelKey, Live, ReadMode } from '@symposi/domain';
 import { systemClock, type Clock } from './clock';
 import { TABLES, validateRegistry, type TableConfig, type TableRegistry } from './registry';
-import type { CacheStore, MetaRecord } from './store';
+import type { CacheStore, MetaRecord, RowChanges } from './store';
 
 /** What a fetcher returns: the same shape as a data-access `Result`, restated so this package needs no Supabase types. */
 export type FetchResult<T> = { ok: true; value: T[] } | { ok: false; labelKey: LabelKey };
@@ -103,6 +103,29 @@ export class CachedReader {
     const config = this.config(table);
     const slot = await this.slot<T>(table, scopeId, fetcher);
     return this.refreshSlot(slot, config, true);
+  }
+
+  /**
+   * Changes the stored rows of a table and scope in place (rows to add or replace by `id`, ids to remove)
+   * and the live result with them, without a request and without touching the refresh time. Used when the
+   * server has accepted a write, so the cache matches it before the next refresh. Does nothing if the
+   * cache was wiped meanwhile (sign-out, another user).
+   */
+  async applyRows<T extends { id: string }>(table: string, scopeId: string, changes: RowChanges & { upsert?: T[] }): Promise<void> {
+    this.config(table);
+    const generation = this.generation;
+    await this.store.applyRows(table, scopeId, changes);
+    if (generation !== this.generation) return;
+    const slot = this.slots.get(`${table}\u0000${scopeId}`) as Slot<T> | undefined;
+    if (!slot) return;
+    const remove = new Set(changes.remove ?? []);
+    const data = slot.value.data.filter((r) => !remove.has(r.id));
+    for (const row of changes.upsert ?? []) {
+      const at = data.findIndex((r) => r.id === row.id);
+      if (at >= 0) data[at] = row;
+      else data.push(row);
+    }
+    this.apply(slot, { data });
   }
 
   /** Re-reads every slot somebody is subscribed to that is stale (foreground and reconnect). */
@@ -248,11 +271,19 @@ export class CachedReader {
   /** The person can no longer read an event that is not in the fresh list: all of its cached data goes. */
   private async pruneEventScopes(readableEventIds: string[]) {
     const keep = new Set(readableEventIds);
+    const removed = new Set<string>();
     for (const [table, config] of Object.entries(this.registry)) {
       if (config.scope !== 'event') continue;
       const gone = (await this.store.listScopes(table)).filter((id) => !keep.has(id));
       if (gone.length) await this.store.removeScopes(table, gone);
-      for (const id of gone) this.slots.delete(`${table}\u0000${id}`);
+      for (const id of gone) {
+        this.slots.delete(`${table}\u0000${id}`);
+        removed.add(id);
+      }
     }
+    // Writes still waiting to be sent for an event the person can no longer read are dropped with it.
+    // (An event that never had a cached row has none: the outbox is written only for events that were opened.)
+    const queued = (await this.store.listOutbox()).map((o) => o.scopeId).filter((id) => !keep.has(id));
+    await this.store.removeOutboxScopes([...new Set([...removed, ...queued])]);
   }
 }

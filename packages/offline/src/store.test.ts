@@ -64,18 +64,78 @@ test('resilient: a store that throws is replaced by the memory fallback for good
   assert.deepEqual(await s.getRows('t', 'a'), [{ id: '1' }]);
 });
 
-test('dexie: version 1 data survives a simulated schema bump to version 2', async () => {
+test('dexie: released data survives a simulated schema bump to the next version', async () => {
   const name = `bump-${Math.random()}`;
   const v1 = new DexieStore(new CacheDb(name));
   await v1.replace({ table: 't', scopeId: 'a', rows: [{ id: '1' }], meta: meta('t', 'a') });
   v1['db'].close();
-  // What a later release does: keep version 1 exactly as shipped, add version 2 with an upgrade step.
+  // What a later release does: keep versions 1 and 2 exactly as shipped, add version 3 with an upgrade step.
   const v2 = new Dexie(name);
   v2.version(1).stores({ rows: '[table+scopeId+id], [table+scopeId]', meta: '[table+scopeId], table', owner: 'key' });
+  v2.version(2).stores({ outbox: '++seq, id, scopeId, [userId+key]' });
   let upgraded = false;
-  v2.version(2).stores({ rows: '[table+scopeId+id], [table+scopeId]', meta: '[table+scopeId], table', owner: 'key', extra: 'id' }).upgrade(() => { upgraded = true; });
+  v2.version(3).stores({ extra: 'id' }).upgrade(() => { upgraded = true; });
   await v2.open();
   assert.equal(upgraded, true);
   assert.equal(await v2.table('rows').count(), 1);
   v2.close();
+});
+
+const op = (key: string, over: Partial<import('./store').OutboxRecord> = {}) => ({ id: `id-${key}-${Math.random()}`, userId: 'u1', scopeId: 'e1', kind: 'bookmark.add', key, payload: { key }, createdAt: 1, attempts: 0, lastError: null, ...over });
+
+for (const [name, make] of [['dexie', () => freshStore().store as CacheStore], ['memory', () => new MemoryStore() as CacheStore]] as const) {
+  test(`${name}: applyRows adds, replaces and removes rows in place and leaves the meta alone`, async () => {
+    const s = make();
+    await s.replace({ table: 't', scopeId: 'a', rows: [{ id: '1' }, { id: '2' }], meta: meta('t', 'a', 5) });
+    await s.applyRows('t', 'a', { upsert: [{ id: '3' }, { id: '1', v: 'new' } as { id: string }], remove: ['2'] });
+    assert.deepEqual(await s.getRows('t', 'a'), [{ id: '1', v: 'new' }, { id: '3' }]);
+    assert.equal((await s.getMeta('t', 'a'))?.lastRefreshedAt, 5);
+    await s.applyRows('t', 'other', { upsert: [{ id: 'x' }] });
+    assert.deepEqual(await s.getRows('t', 'other'), [{ id: 'x' }]);
+  });
+
+  test(`${name}: the outbox keeps send order, merges a later write with the same key, and updates and removes by seq`, async () => {
+    const s = make();
+    const a = await s.enqueue(op('a'));
+    const b = await s.enqueue(op('b'));
+    const a2 = await s.enqueue(op('a', { kind: 'bookmark.remove' }));
+    assert.ok(a < b && b < a2);
+    const list = await s.listOutbox();
+    assert.deepEqual(list.map((r) => [r.key, r.kind]), [['b', 'bookmark.add'], ['a', 'bookmark.remove']]);
+    await s.updateOutbox({ ...list[0], attempts: 2, lastError: 'content.error.generic' });
+    assert.equal((await s.listOutbox())[0].attempts, 2);
+    await s.updateOutbox({ ...list[0], seq: 9999 }); // a write that is gone is not resurrected
+    assert.equal((await s.listOutbox()).length, 2);
+    await s.removeOutbox(b);
+    assert.deepEqual((await s.listOutbox()).map((r) => r.key), ['a']);
+  });
+
+  test(`${name}: the same key of another user is not merged, and scopes and clearAll empty the outbox`, async () => {
+    const s = make();
+    await s.enqueue(op('a', { userId: 'u1' }));
+    await s.enqueue(op('a', { userId: 'u2', scopeId: 'e2' }));
+    assert.equal((await s.listOutbox()).length, 2);
+    await s.removeOutboxScopes(['e1']);
+    assert.deepEqual((await s.listOutbox()).map((r) => r.scopeId), ['e2']);
+    await s.removeOutboxScopes([]);
+    await s.clearAll();
+    assert.deepEqual(await s.listOutbox(), []);
+  });
+}
+
+test('dexie: a version 1 database (as released) opens with version 2 and keeps its rows, meta and owner', async () => {
+  const name = `v1-${Math.random()}`;
+  const old = new Dexie(name);
+  old.version(1).stores({ rows: '[table+scopeId+id], [table+scopeId]', meta: '[table+scopeId], table', owner: 'key' });
+  await old.table('rows').put({ table: 't', scopeId: 'a', id: '1', seq: 0, data: { id: '1' } });
+  await old.table('meta').put(meta('t', 'a', 7));
+  await old.table('owner').put({ key: 'owner', userId: 'u1' });
+  old.close();
+  const store = new DexieStore(new CacheDb(name));
+  assert.deepEqual(await store.getRows('t', 'a'), [{ id: '1' }]);
+  assert.equal((await store.getMeta('t', 'a'))?.lastRefreshedAt, 7);
+  assert.equal(await store.getOwner(), 'u1');
+  assert.deepEqual(await store.listOutbox(), []);
+  await store.enqueue(op('a'));
+  assert.equal((await store.listOutbox()).length, 1);
 });

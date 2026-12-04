@@ -169,6 +169,7 @@ test('the schedule labels are attendee-facing; the organiser schedule labels are
     assert.ok(isLabelKey(k), k);
     assert.ok(!ATTENDEE_LABEL_KEYS.includes(k as never), k);
   }
+  for (const k of ['schedule.bookmark.add', 'schedule.bookmark.remove', 'schedule.bookmark.pending', 'schedule.mine', 'schedule.mine_empty']) assert.ok(k in SCHEDULE_LABELS, k);
   assert.deepEqual(labelParams('schedule.time_zone'), ['timezone']);
   assert.deepEqual(labelParams('schedule.session.time'), ['start', 'end']);
   assert.deepEqual(labelParams('manage.speakers.delete_body'), ['count']);

@@ -82,7 +82,7 @@ test('a database created before the content tables existed opens unchanged and s
   const before = new DexieStore(new CacheDb(name));
   await before.replace({ table: 'labels', scopeId: 'ev-a', rows: [{ id: 'k' }], meta: { table: 'labels', scopeId: 'ev-a', lastRefreshedAt: 1, lastAttemptedAt: 1, lastError: null } });
   const db = new CacheDb(name);
-  assert.equal(db.verno, 1, 'no version bump');
+  assert.equal(db.verno, 2, 'the outbox (version 2) is the only schema change since');
   const reader = new CachedReader({ store: new DexieStore(db), registry: TABLES, clock: new FakeClock(), canFetch: () => true });
   await reader.bindUser('u1');
   const f = fakeFetcher([{ id: 'p1', name: 'About' }]);

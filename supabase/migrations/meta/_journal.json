@@ -162,6 +162,13 @@
       "when": 1796396574014,
       "tag": "0022_schedule_links_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796400536517,
+      "tag": "0023_bookmarks",
+      "breakpoints": true
     }
   ]
 }

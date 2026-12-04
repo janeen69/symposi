@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthClient } from '@symposi/auth';
-import { ContentRepository, EventsRepository, LabelsRepository, ScheduleRepository } from '@symposi/data-access';
-import { AUTH_CLIENT, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY, SUPABASE_CLIENT, SYMPOSI_CONFIG, provideSymposi } from './symposi';
+import { ContentRepository, EventsRepository, LabelsRepository, ScheduleRepository, BookmarksRepository } from '@symposi/data-access';
+import { AUTH_CLIENT, BOOKMARKS_REPOSITORY, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY, SUPABASE_CLIENT, SYMPOSI_CONFIG, provideSymposi } from './symposi';
 
 const config = { supabaseUrl: 'http://127.0.0.1:54321', supabaseAnonKey: 'anon-key' };
 
@@ -12,6 +12,7 @@ describe('provideSymposi', () => {
     expect(TestBed.inject(AUTH_CLIENT)).toBeInstanceOf(AuthClient);
     expect(TestBed.inject(LABELS_REPOSITORY)).toBeInstanceOf(LabelsRepository);
     expect(TestBed.inject(CONTENT_REPOSITORY)).toBeInstanceOf(ContentRepository);
+    expect(TestBed.inject(BOOKMARKS_REPOSITORY)).toBeInstanceOf(BookmarksRepository);
     expect(TestBed.inject(SCHEDULE_REPOSITORY)).toBeInstanceOf(ScheduleRepository);
     expect(TestBed.inject(EVENTS_REPOSITORY)).toBeInstanceOf(EventsRepository);
   });

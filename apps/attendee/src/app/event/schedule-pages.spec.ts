@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, type ParamMap } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { BehaviorSubject } from 'rxjs';
-import { ActiveEventStore, CACHED_READS, EMPTY_SCHEDULE, ScheduleStore, type CachedReads, type LiveSchedule, type ScheduleResult } from '@symposi/angular-core';
+import { ActiveEventStore, BOOKMARK_WRITES, CACHED_READS, EMPTY_SCHEDULE, ScheduleStore, type BookmarkWrites, type CachedReads, type LiveSchedule, type ScheduleResult } from '@symposi/angular-core';
 import type { Schedule } from '@symposi/data-access';
 import { createEventLabelResolver } from '@symposi/labels';
 import { SchedulePage } from './schedule.page';
@@ -19,24 +19,34 @@ const sched = (over: Partial<Schedule> = {}): Schedule => ({ ...EMPTY_SCHEDULE, 
 const result = (data: Schedule, over: Partial<ScheduleResult> = {}): ScheduleResult => ({ data, refreshing: false, lastRefreshedAt: 1, error: null, offline: false, nextRefreshAllowedAt: null, ...over });
 const event = (id = 'a', timezone = 'Europe/London') => ({ id, organisationId: 'o', slug: id, name: 'Spring Summit', status: 'live' as const, startDate: '2027-06-01', endDate: '2027-06-02', timezone, primaryColour: null, accentColour: null });
 
-function setup(initial: ScheduleResult, options: { sessionId?: string; timezone?: string } = {}) {
+function setup(initial: ScheduleResult, options: { sessionId?: string; timezone?: string; bookmarked?: string[] } = {}) {
   const subject = new BehaviorSubject<ParamMap>(convertToParamMap({ sessionId: options.sessionId ?? '' }));
   const listeners = new Set<(v: ScheduleResult) => void>();
   let current = initial;
   const live: LiveSchedule = { get: () => current, subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), done: async () => current };
   const push = (v: ScheduleResult) => { current = v; listeners.forEach((l) => l(v)); };
-  const reads = { schedule: vi.fn(async (_id: string) => live), refreshSchedule: vi.fn(async (_id: string) => current) };
+  const rows = (options.bookmarked ?? []).map((id) => ({ id, organisationId: 'o', eventId: 'a', sessionId: id, createdAt: '2027-01-01T00:00:00Z' }));
+  const bookmarkLive = { get: () => ({ data: rows }), subscribe: () => () => undefined, done: async () => ({ data: rows }) };
+  const reads = { schedule: vi.fn(async (_id: string) => live), refreshSchedule: vi.fn(async (_id: string) => current), bookmarks: vi.fn(async (_id: string) => bookmarkLive) };
+  let queue: { sessionId: string; bookmarked: boolean }[] = [];
+  const listeners2 = new Set<() => void>();
+  const writes: BookmarkWrites = {
+    set: vi.fn(async (_scope, sessionId, bookmarked) => { queue = [...queue.filter((p) => p.sessionId !== sessionId), { sessionId, bookmarked }]; listeners2.forEach((l) => l()); }),
+    pending: async () => queue,
+    subscribe: (l) => (listeners2.add(l), () => listeners2.delete(l)),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideIonicAngular(),
       provideRouter([]),
       { provide: CACHED_READS, useValue: reads as unknown as CachedReads },
+      { provide: BOOKMARK_WRITES, useValue: writes },
       { provide: ActivatedRoute, useValue: { paramMap: subject.asObservable() } },
     ],
   });
   const active = TestBed.inject(ActiveEventStore);
   active.resolution.set({ kind: 'found', event: event('a', options.timezone), labels: createEventLabelResolver('a', []) });
-  return { active, push, reads, store: TestBed.inject(ScheduleStore) };
+  return { active, push, reads, writes, store: TestBed.inject(ScheduleStore) };
 }
 
 async function render<T>(component: new () => T) {
@@ -112,6 +122,69 @@ describe('schedule screen', () => {
     select.dispatchEvent(new Event('change'));
     await settle();
     expect(texts(all('[data-testid="session-title"]'))).toEqual(['Day two talk']);
+  });
+
+  it('each row has a bookmark button with a name and a pressed state; tapping flips it at once and keeps the other rows', async () => {
+    const { writes } = setup(result(data), { bookmarked: ['s2'] });
+    const { all, settle } = await render(SchedulePage);
+    const [first, second] = all('[data-testid="bookmark"]');
+    expect(first.textContent).toBe('Add to my schedule');
+    expect(first.getAttribute('aria-pressed')).toBe('false');
+    expect(second.textContent).toBe('Remove from my schedule');
+    expect(second.getAttribute('aria-pressed')).toBe('true');
+    first.click();
+    await settle();
+    expect(writes.set).toHaveBeenCalledWith({ organisationId: 'o', eventId: 'a' }, 's1', true);
+    const rows = all('[data-testid="bookmark"]');
+    expect(rows[0].getAttribute('aria-pressed')).toBe('true');
+    expect(rows[1].getAttribute('aria-pressed')).toBe('true');
+    expect(texts(all('[data-testid="bookmark-pending"]'))).toEqual(['Will be saved when you are back online.']);
+  });
+
+  it('removing a bookmark offline shows it removed and pending', async () => {
+    setup(result(data, { offline: true }), { bookmarked: ['s1'] });
+    const { all, settle } = await render(SchedulePage);
+    all('[data-testid="bookmark"]')[0].click();
+    await settle();
+    expect(all('[data-testid="bookmark"]')[0].getAttribute('aria-pressed')).toBe('false');
+    expect(all('[data-testid="bookmark-pending"]')).toHaveLength(1);
+  });
+
+  it('My schedule shows only the bookmarked sessions, by day, with the track filter, and says when there are none', async () => {
+    setup(result(data, { offline: true }), { bookmarked: ['s1', 's3', 'd'] });
+    const { all, q, settle } = await render(SchedulePage);
+    const mine = q('[data-testid="mine-filter"]') as HTMLElement;
+    expect(mine.textContent).toBe('My schedule');
+    expect(mine.getAttribute('aria-pressed')).toBe('false');
+    mine.click();
+    await settle();
+    expect(mine.getAttribute('aria-pressed')).toBe('true');
+    expect(texts(all('[data-testid="session-title"]'))).toEqual(['First']); // the draft stays hidden
+    expect(all('[data-testid="day-button"]')).toHaveLength(2);
+    all('[data-testid="day-button"]')[1].click();
+    await settle();
+    expect(texts(all('[data-testid="session-title"]'))).toEqual(['Day two talk']);
+    const select = q('[data-testid="track-filter"]') as HTMLSelectElement;
+    select.value = 't1';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    expect(q('[data-testid="day-empty"]')).not.toBeNull();
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    mine.click();
+    await settle();
+    expect(mine.getAttribute('aria-pressed')).toBe('false');
+    expect(texts(all('[data-testid="session-title"]'))).toEqual(['Day two talk']);
+  });
+
+  it('My schedule with nothing bookmarked shows the empty text', async () => {
+    setup(result(data));
+    const { q, all, settle } = await render(SchedulePage);
+    (q('[data-testid="mine-filter"]') as HTMLElement).click();
+    await settle();
+    expect(q('[data-testid="schedule-empty"]')?.textContent).toContain('You have not added any sessions yet.');
+    expect(all('[data-testid="session"]')).toHaveLength(0);
+    expect(q('[data-testid="mine-filter"]')).not.toBeNull(); // the filter stays so it can be turned off
   });
 
   it('shows the empty state when nothing is published', async () => {
@@ -204,6 +277,18 @@ describe('session screen', () => {
     expect(host.querySelector('img, script')).toBeNull();
     expect([...host.querySelectorAll('a')].some((a) => (a.getAttribute('href') ?? '').startsWith('javascript:'))).toBe(false);
     expect(host.textContent).toContain('<script>');
+  });
+
+  it('the session screen has the same bookmark button', async () => {
+    const { writes } = setup(result(data, { offline: true }), { sessionId: 's1' });
+    const { q, settle } = await render(SessionPage);
+    const button = q('[data-testid="bookmark"]') as HTMLElement;
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    button.click();
+    await settle();
+    expect(writes.set).toHaveBeenCalledWith({ organisationId: 'o', eventId: 'a' }, 's1', true);
+    expect(q('[data-testid="bookmark"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(q('[data-testid="bookmark-pending"]')).not.toBeNull();
   });
 
   it('opens offline from the stored schedule', async () => {

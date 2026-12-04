@@ -41,6 +41,8 @@ async function attendeeView(browser: Browser, f: Fixture) {
   await page.goto(`${ATTENDEE}/`);
   await signIn(page, email);
   await expect(page).toHaveURL(`${ATTENDEE}/e/${f.slug}`);
+  // Let the home screen's first content fetch finish: a full page load that interrupts it leaves the tables mid-attempt, and the reader then refuses another attempt for 30 s.
+  await page.waitForLoadState('networkidle');
   return { page, email, context };
 }
 
