@@ -16,7 +16,7 @@ import { AttendeeShellComponent, NotFoundComponent } from '@symposi/ui';
   template: `
     @if (active.event(); as event) {
       <sym-attendee-shell [labels]="active.labels() ?? defaults" [title]="event.name" [colours]="colours()" (signOut)="signOut()" (switchEvent)="switchEvent()">
-        <h1 data-testid="event-name">{{ event.name }}</h1>
+        <h1 data-testid="event-title">{{ event.name }}</h1>
       </sym-attendee-shell>
     } @else {
       <ion-content class="ion-padding">

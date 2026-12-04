@@ -35,7 +35,7 @@ Prerequisites already in place: tenancy, access, auth, labels and content change
 - [x] 5.1 Wire routes: `/sign-in`, `/` (event list, auto-open when exactly one), `/e/:slug` (shell with `eventResolver`), chooser route; keep `/dev/smoke` dev-only; verify router unit tests for each route and guard
 - [x] 5.2 Load per-event label overrides and apply the event theme when an event resolves; clear event, labels and theme before the next event loads; verify a unit test that switching A to B leaves no A data or colours
 - [x] 5.3 Show the offline state from the stored session without any data request; verify a unit test that no repository call is made while expired and offline, and that one happens after reconnect
-- [ ] 5.4 Verify the service worker config still serves the shell at `/e/*` deep links (navigation fallback), by checking `ngsw-config.json` and the existing PWA e2e
+- [x] 5.4 Verify the service worker config still serves the shell at `/e/*` deep links (navigation fallback), by checking `ngsw-config.json` and the existing PWA e2e
 
 ## 6. Manage app (`apps/manage`)
 
@@ -45,12 +45,12 @@ Prerequisites already in place: tenancy, access, auth, labels and content change
 
 ## 7. End-to-end (`e2e`)
 
-- [ ] 7.1 Attendee: sign in by emailed code from Mailpit, land on the single event, deep link `/e/spring-summit` while signed out returns there after sign-in, wrong code shows the error, sign-out returns to sign-in; verify `npm run test:e2e` passes these
-- [ ] 7.2 Attendee: a user with two events sees the list and switches, with the second event's name and no first-event content; an unknown slug and another organisation's slug show the same not-found; verify the tests pass
-- [ ] 7.3 Attendee viewport at 360px has no horizontal scroll, and an offline reload with a stored session still shows the shell (Playwright offline mode); verify both pass
-- [ ] 7.4 Manage: the demo organiser is sent to enrol, enrols a TOTP factor (secret read from the page, code computed in the test), reaches the event list, signs out and back in to the challenge; an attendee-only user sees `shell.manage.no_access`; verify the tests pass
-- [ ] 7.5 Manage at 1280px shows the side menu and at 800px collapses it; verify the test passes
-- [ ] 7.6 Tamper test: with an AAL1 organiser session, a direct organiser query through the repository returns no rows even if the UI gate is bypassed; verify it passes
+- [x] 7.1 Attendee: sign in by emailed code from Mailpit, land on the single event, deep link `/e/spring-summit` while signed out returns there after sign-in, wrong code shows the error, sign-out returns to sign-in; verify `npm run test:e2e` passes these
+- [x] 7.2 Attendee: a user with two events sees the list and switches, with the second event's name and no first-event content; an unknown slug and another organisation's slug show the same not-found; verify the tests pass
+- [x] 7.3 Attendee viewport at 360px has no horizontal scroll, and an offline reload with a stored session still shows the shell (Playwright offline mode); verify both pass
+- [x] 7.4 Manage: the demo organiser is sent to enrol, enrols a TOTP factor (secret read from the page, code computed in the test), reaches the event list, signs out and back in to the challenge; an attendee-only user sees `shell.manage.no_access`; verify the tests pass
+- [x] 7.5 Manage at 1280px shows the side menu and at 800px collapses it; verify the test passes
+- [x] 7.6 Tamper test: with an AAL1 organiser session, a direct organiser query through the repository returns no rows even if the UI gate is bypassed; verify it passes
 
 ## 8. Documentation and final checks
 

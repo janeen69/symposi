@@ -1,4 +1,4 @@
-import { eventResolver, requireOrganiserAal2, requireSession } from '@symposi/angular-core';
+import { eventListResolver, eventResolver, requireOrganiserAal2, requireSession } from '@symposi/angular-core';
 import { appRoutes } from './app.routes';
 
 const route = (path: string) => appRoutes.find((r) => r.path === path);
@@ -14,6 +14,10 @@ describe('manage routes', () => {
 
   it('the event list, the chooser and every event need an organiser role at AAL2', () => {
     for (const path of ['', 'choose-event', 'e/:slug']) expect(route(path)?.canActivate, path).toEqual([requireOrganiserAal2]);
+  });
+
+  it('the event list is loaded by its resolver before the page shows', () => {
+    expect(route('')?.resolve).toEqual({ events: eventListResolver });
   });
 
   it('events live at /e/:slug and are resolved before the page shows', () => {

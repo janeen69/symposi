@@ -33,6 +33,8 @@ export class SessionStore {
 
   private starting: Promise<void> | null = null;
   private loading: Promise<void> | null = null;
+  // Bumped when the session ends, so a load that was in flight for the old session is dropped.
+  private generation = 0;
 
   /** Reads the stored session once. Safe to call from every guard: later calls return the same promise. */
   start(): Promise<void> {
@@ -80,9 +82,11 @@ export class SessionStore {
   }
 
   private async begin(): Promise<void> {
-    const stored = await this.auth.getStoredSession();
+    const generation = this.generation;
     this.auth.onAuthStateChange((event) => this.onAuthEvent(event));
     this.network.onOnline(() => void this.recover());
+    const stored = await this.auth.getStoredSession();
+    if (generation !== this.generation) return; // the session ended while we were reading it
     if (!stored) {
       this.status.set('signedOut');
       return;
@@ -108,10 +112,11 @@ export class SessionStore {
     }
   }
 
+  /** Loads the person's assurance level and memberships first, then reports them signed in: guards that run on the change must see them. */
   private async signedIn(): Promise<void> {
-    this.status.set('signedIn');
     this.expired.set(false);
     await this.loadDerived();
+    this.status.set('signedIn');
   }
 
   private onAuthEvent(event: string): void {
@@ -132,13 +137,15 @@ export class SessionStore {
 
   private async fetchDerived(): Promise<void> {
     if (this.expired() && !this.network.isOnline()) return; // no data requests with an expired token
+    const generation = this.generation;
     const [assurance, memberships] = await Promise.all([this.auth.getAssuranceLevel(), this.events.listMyMemberships()]);
-    if (this.status() !== 'signedIn') return; // signed out while the requests were in flight
+    if (generation !== this.generation) return; // signed out while the requests were in flight
     if (assurance.ok) this.assurance.set(assurance.value);
     if (memberships.ok) this.memberships.set(memberships.value);
   }
 
   private clear(): void {
+    this.generation++;
     this.status.set('signedOut');
     this.expired.set(false);
     this.assurance.set(NO_ASSURANCE);

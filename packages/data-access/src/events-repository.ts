@@ -91,10 +91,17 @@ export class EventsRepository {
     }
   }
 
-  /** The caller's own memberships (RLS lets people read only their own), used to choose what to show. */
+  /**
+   * The caller's own memberships, used to choose what to show. Organisers can read every membership
+   * of their events (to manage them), so this filters by the signed-in user instead of relying on
+   * RLS alone. The user comes from the stored session: no network call.
+   */
   async listMyMemberships(): Promise<Result<MyMembership[]>> {
     try {
-      const { data, error } = await this.supabase.from('event_memberships').select('event_id, roles');
+      const { data: session } = await this.supabase.auth.getSession();
+      const userId = session.session?.user.id;
+      if (!userId) return ok([]);
+      const { data, error } = await this.supabase.from('event_memberships').select('event_id, roles').eq('user_id', userId);
       if (error) return fromDbError(error, 'shell.error.not_allowed', 'shell.error.generic');
       return ok((data as { event_id: string; roles: string[] }[]).map((r) => ({ eventId: r.event_id, roles: r.roles })));
     } catch {

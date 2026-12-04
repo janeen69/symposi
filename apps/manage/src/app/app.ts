@@ -1,10 +1,8 @@
 import { Component } from '@angular/core';
-import {
-  IonApp, IonContent, IonHeader, IonItem, IonList, IonMenu, IonRouterOutlet, IonSplitPane, IonTitle, IonToolbar,
-} from '@ionic/angular';
+import { IonApp, IonRouterOutlet } from '@ionic/angular';
 
 @Component({
-  imports: [IonApp, IonSplitPane, IonMenu, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonRouterOutlet],
+  imports: [IonApp, IonRouterOutlet],
   selector: 'sym-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',

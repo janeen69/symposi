@@ -12,7 +12,7 @@ import { ManageShellComponent, NotFoundComponent } from '@symposi/ui';
   template: `
     @if (active.event(); as event) {
       <sym-manage-shell [labels]="active.labels() ?? defaults" [title]="event.name" [colours]="colours()" [readOnly]="readOnly()" (signOut)="signOut()" (showEvents)="toEvents()">
-        <h1 data-testid="event-name">{{ event.name }}</h1>
+        <h1 data-testid="event-title">{{ event.name }}</h1>
       </sym-manage-shell>
     } @else {
       <ion-content class="ion-padding">

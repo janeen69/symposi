@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { signInCode, signInWithCode, sql, uniqueEmail, waitForMail } from '../tests/integration/harness';
+import { expect, type Page } from '@playwright/test';
+import { mailCount, signInCode, signInWithCode, sql, uniqueEmail, waitForMail } from '../tests/integration/harness';
 
 export const DEMO_ORG = '00000000-0000-0000-0000-00000000d000';
 export const DEMO_EVENT = '00000000-0000-0000-0000-00000000d001';
@@ -39,11 +39,40 @@ async function removeMemberOnce(email: string) {
   await sql`delete from auth.users where email = ${email}`;
 }
 
-/** Drives the dev smoke screen's sign-in form: request a code, read it from Mailpit, enter it. */
+/** Drives a sign-in form (the real screen or the dev smoke screen): request a code, read it from Mailpit, enter it. */
 export async function signIn(page: Page, email: string) {
-  await page.getByTestId('email').fill(email);
+  const before = await mailCount(email); // a returning address already has mail: wait for the new one
+  await field(page, 'email').fill(email);
   await page.getByTestId('send-code').click();
-  const code = signInCode(await waitForMail(email));
-  await page.getByTestId('code').fill(code);
+  const code = signInCode(await waitForMail(email, before));
+  await field(page, 'code').fill(code);
   await page.getByTestId('verify').click();
+}
+
+/** A text field by test id: a plain input (dev smoke screens) or the input inside an `ion-input` (the real screens). */
+export const field = (page: Page, testId: string) => page.locator(`input[data-testid="${testId}"], [data-testid="${testId}"] input`);
+
+/** Makes the stored sign-in code look old, so the same address can request another at once (the 60 second limit). */
+export async function ageSignInCodeFor(email: string) {
+  await sql`update auth.users set confirmation_sent_at = now() - interval '20 minutes', recovery_sent_at = now() - interval '20 minutes' where email = ${email}`;
+}
+
+/** Removes an organisation and its events created by a test. Do not call the harness cleanup() from specs: it closes the shared connection. */
+export async function dropOrganisation(orgId: string) {
+  await sql`delete from public.events where organisation_id = ${orgId}`;
+  await sql`delete from public.organisations where id = ${orgId}`;
+}
+
+export async function dropUser(userId: string) {
+  await sql`delete from auth.users where id = ${userId}`;
+}
+
+/** The element with this test id that is on screen. Ionic keeps earlier pages in the DOM, hidden, so a plain test id can match two. */
+export const shown = (page: Page, testId: string) => page.locator(`[data-testid="${testId}"]:visible`);
+
+/** Like `shown`, but waits until page transitions have finished and exactly one such element is on screen. */
+export async function only(page: Page, testId: string) {
+  const locator = shown(page, testId);
+  await expect(locator).toHaveCount(1);
+  return locator;
 }

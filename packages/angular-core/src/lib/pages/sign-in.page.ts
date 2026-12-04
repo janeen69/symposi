@@ -4,7 +4,7 @@ import { IonContent } from '@ionic/angular';
 import { SignInComponent } from '@symposi/ui';
 import { rememberReturnTo, safeReturnPath, takeReturnTo } from '../return-path';
 import { SessionStore } from '../session-store';
-import { DEFAULT_LABELS } from './shell-options';
+import { DEFAULT_LABELS } from '../shell-options';
 
 /** The sign-in screen: an emailed code or Google, then on to where the person was heading. */
 @Component({
@@ -44,6 +44,17 @@ export class SignInPage {
     effect(() => {
       if (this.store.status() === 'signedIn') untracked(() => void this.router.navigateByUrl(this.target()));
     });
+  }
+
+  /**
+   * Ionic keeps a page it left and shows the same instance when the person comes back (after a
+   * sign-out, say), so start from a clean form each time rather than on the old code step.
+   */
+  ionViewWillEnter(): void {
+    this.step.set('email');
+    this.email.set('');
+    this.errorKey.set(null);
+    this.busy.set(false);
   }
 
   private target(): string {

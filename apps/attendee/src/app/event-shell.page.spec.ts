@@ -25,7 +25,7 @@ describe('attendee event shell page', () => {
     const { store, fixture, host, shell } = setup();
     store.resolution.set(found('a', 'Spring Summit', '#112233'));
     fixture.detectChanges();
-    expect(host.querySelector('[data-testid="event-name"]')?.textContent).toBe('Spring Summit');
+    expect(host.querySelector('[data-testid="event-title"]')?.textContent).toBe('Spring Summit');
     expect(shell()?.style.getPropertyValue('--ion-color-primary')).toBe('#112233');
     expect(document.documentElement.style.getPropertyValue('--ion-color-primary')).toBe('');
   });

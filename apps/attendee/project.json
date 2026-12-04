@@ -64,6 +64,29 @@
               "with": "apps/attendee/src/environments/environment.local.ts"
             }
           ]
+        },
+        "e2e": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "500kb",
+              "maximumError": "1mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "4kb",
+              "maximumError": "8kb"
+            }
+          ],
+          "outputHashing": "all",
+          "serviceWorker": "apps/attendee/ngsw-config.json",
+          "outputPath": "dist/apps/attendee-e2e",
+          "fileReplacements": [
+            {
+              "replace": "apps/attendee/src/environments/environment.ts",
+              "with": "apps/attendee/src/environments/environment.local.ts"
+            }
+          ]
         }
       }
     },

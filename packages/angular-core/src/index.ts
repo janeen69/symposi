@@ -1,4 +1,5 @@
 export * from './lib/active-event';
+export * from './lib/event-list';
 export * from './lib/event-locator';
 export * from './lib/guards';
 export * from './lib/markdown';
@@ -6,5 +7,6 @@ export * from './lib/network';
 export * from './lib/pages';
 export * from './lib/return-path';
 export * from './lib/session-redirect';
+export * from './lib/shell-options';
 export * from './lib/session-store';
 export * from './lib/symposi';

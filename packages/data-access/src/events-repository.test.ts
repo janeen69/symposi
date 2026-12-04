@@ -6,9 +6,10 @@ import { EventsRepository } from './events-repository';
 type Reply = { data?: unknown; error?: { code?: string; message?: string } | null };
 type Call = { table: string; filters: [string, string, unknown][]; orders: string[]; columns?: string };
 
-function fakeClient(handler: (call: Call) => Reply) {
+function fakeClient(handler: (call: Call) => Reply, userId: string | null = 'u1') {
   const calls: Call[] = [];
   const client = {
+    auth: { getSession: async () => ({ data: { session: userId ? { user: { id: userId } } : null } }) },
     from(table: string) {
       const call: Call = { table, filters: [], orders: [] };
       const builder: Record<string, unknown> = {
@@ -89,12 +90,19 @@ test('findBySlug sends the status filter too', async () => {
   assert.deepEqual(calls[0].filters, [['eq', 'slug', 'a'], ['in', 'status', ['live']]]);
 });
 
-test('listMyMemberships maps event ids and roles, and maps failures to labels', async () => {
+test('listMyMemberships asks for the signed-in user’s rows only, maps them, and maps failures to labels', async () => {
   const { repo, calls } = fakeClient(() => ({ data: [{ event_id: 'e1', roles: ['attendee'] }], error: null }));
   assert.deepEqual(await repo.listMyMemberships(), { ok: true, value: [{ eventId: 'e1', roles: ['attendee'] }] });
   assert.equal(calls[0].table, 'event_memberships');
+  assert.deepEqual(calls[0].filters, [['eq', 'user_id', 'u1']], 'organisers can read every membership of their events, so the user filter matters');
   const denied = fakeClient(() => ({ error: { code: '42501' } }));
   assert.deepEqual(await denied.repo.listMyMemberships(), { ok: false, labelKey: 'shell.error.not_allowed' });
   const thrown = fakeClient(() => { throw new Error('x'); });
   assert.deepEqual(await thrown.repo.listMyMemberships(), { ok: false, labelKey: 'shell.error.generic' });
+});
+
+test('listMyMemberships with no stored session is empty and asks nothing', async () => {
+  const { repo, calls } = fakeClient(() => ({ data: [], error: null }), null);
+  assert.deepEqual(await repo.listMyMemberships(), { ok: true, value: [] });
+  assert.equal(calls.length, 0);
 });

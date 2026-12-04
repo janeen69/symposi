@@ -60,7 +60,7 @@ export class AttendeeShellComponent {
  */
 @Component({
   selector: 'sym-manage-shell',
-  imports: [IonButton, IonButtons, IonContent, IonHeader, IonItem, IonLabel, IonList, IonMenu, IonMenuButton, IonMenuToggle, IonSplitPane, IonTitle, IonToolbar],
+  imports: [IonButtons, IonContent, IonHeader, IonItem, IonLabel, IonList, IonMenu, IonMenuButton, IonMenuToggle, IonSplitPane, IonTitle, IonToolbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-split-pane contentId="manage-main" [when]="splitPaneQuery">

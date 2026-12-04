@@ -103,6 +103,27 @@ describe('SessionStore', () => {
     expect(store.memberships()).toHaveLength(1);
   });
 
+  it('reports signed in only once memberships are loaded, so a guard that runs on the change sees them', async () => {
+    const { store } = setup({ stored: null, memberships: [{ eventId: 'e1', roles: ['organiser_owner'] }] });
+    await store.start();
+    const seen: number[] = [];
+    const watch = setInterval(() => store.status() === 'signedIn' && seen.push(store.memberships().length), 0);
+    await store.verifyCode('a@example.test', '12345678');
+    await settle();
+    clearInterval(watch);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((n) => n === 1)).toBe(true);
+  });
+
+  it('a load for a session that ended meanwhile is dropped', async () => {
+    const { store, emit } = setup({ stored: { session: {}, expired: false }, memberships: [{ eventId: 'e1', roles: ['attendee'] }] });
+    const starting = store.start();
+    emit('SIGNED_OUT'); // before the first load finishes
+    await starting;
+    expect(store.status()).toBe('signedOut');
+    expect(store.memberships()).toEqual([]);
+  });
+
   it('verifying a code signs in and loads state; signing out clears it even when revoking failed', async () => {
     const { store, calls } = setup({ stored: null, memberships: [{ eventId: 'e1', roles: ['attendee'] }] });
     await store.start();

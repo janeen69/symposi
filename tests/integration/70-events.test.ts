@@ -96,11 +96,21 @@ test('event colours come back as stored', async () => {
   assert.equal(row.accentColour, '#aabbcc');
 });
 
-test('a person reads only their own memberships, organiser or not, at AAL1', async () => {
+test('listMyMemberships returns only the caller’s own rows, even where the database lets an organiser read all of them', async () => {
   const e = await makeEvent('live');
   const other = await makeEventIn(e.orgId, 'live');
   const organiser = await memberOf(e.orgId, e.eventId, ['organiser_editor']);
   await memberOf(other.orgId, other.eventId, ['attendee']);
   const mine = must(await new EventsRepository(organiser.supabase).listMyMemberships());
   assert.deepEqual(mine, [{ eventId: e.eventId, roles: ['organiser_editor'] }]);
+});
+
+test('an AAL2 organiser can read the other members of their event, yet listMyMemberships stays their own', async () => {
+  const e = await makeEvent('live');
+  await memberOf(e.orgId, e.eventId, ['attendee']);
+  const viewer = await organiserAal2(e.orgId, e.eventId, ['organiser_viewer']);
+  const all = await viewer.supabase.from('event_memberships').select('event_id, roles').eq('event_id', e.eventId);
+  assert.ok((all.data ?? []).length >= 2, 'the database lets an organiser read every membership of the event');
+  const mine = must(await new EventsRepository(viewer.supabase).listMyMemberships());
+  assert.deepEqual(mine, [{ eventId: e.eventId, roles: ['organiser_viewer'] }]);
 });

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideIonicAngular } from '@ionic/angular';
 import { EventListComponent, type EventListItem } from './event-list.component';
 import { NotFoundComponent } from './not-found.component';
+import { SignOutBarComponent } from './sign-out-bar.component';
 import { keyLabels, literalText } from './testing';
 
 const item = (id: string, name: string): EventListItem => ({ id, slug: id, name, startDate: '2027-05-01', endDate: '2027-05-02', organisationId: 'o' });
@@ -71,5 +72,22 @@ describe('NotFoundComponent', () => {
     fixture.componentInstance.back.subscribe(() => back++);
     (host.querySelector('[data-testid="not-found-back"]') as HTMLElement).click();
     expect(back).toBe(1);
+  });
+});
+
+describe('SignOutBarComponent', () => {
+  it('shows the sign-out label and emits', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideIonicAngular()] });
+    const fixture = TestBed.createComponent(SignOutBarComponent);
+    fixture.componentRef.setInput('labels', keyLabels);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('[shell.signout]');
+    expect(literalText(fixture)).toBe('');
+    let n = 0;
+    fixture.componentInstance.signOut.subscribe(() => n++);
+    (host.querySelector('[data-testid="sign-out"]') as HTMLElement).click();
+    expect(n).toBe(1);
   });
 });

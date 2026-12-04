@@ -1,83 +1,97 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import type { EventSummary } from '@symposi/data-access';
-import { EventListComponent, type EventListItem } from '@symposi/ui';
+import { EventListComponent, SignOutBarComponent, type EventListItem } from '@symposi/ui';
 import { EVENT_LIST_STATUSES } from '../active-event';
+import { eventUrl, type EventListData } from '../event-list';
 import { EVENT_LOCATOR } from '../event-locator';
 import { NETWORK } from '../network';
 import { SessionStore } from '../session-store';
 import { EVENTS_REPOSITORY } from '../symposi';
-import { DEFAULT_LABELS, SHELL_OPTIONS } from './shell-options';
+import { DEFAULT_LABELS } from '../shell-options';
+import { useSignOut } from './sign-out';
 
 const toItem = (e: EventSummary): EventListItem => ({ id: e.id, slug: e.slug, name: e.name, startDate: e.startDate, endDate: e.endDate, organisationId: e.organisationId });
 
-/** The in-app URL of an event; two events with one slug are told apart by their organisation. */
-function urlFor(locator: { urlFor(slug: string): string }, event: EventListItem, all: EventListItem[]): string {
-  const clash = all.filter((e) => e.slug === event.slug).length > 1;
-  return locator.urlFor(event.slug) + (clash ? `?org=${encodeURIComponent(event.organisationId)}` : '');
-}
-
 /**
- * The events the person can open. Attendees with exactly one go straight to it; organisers always
- * see the list. Makes no request while the stored session is expired and the device is offline.
+ * The events the person can open. The route's resolver has already loaded them (and redirected
+ * attendees with exactly one), so this page starts with data. It loads again only to recover:
+ * after the session is refreshed, or the network returns, when the first load could not run.
  */
 @Component({
   selector: 'sym-event-list-page',
-  imports: [IonContent, EventListComponent],
+  imports: [IonContent, EventListComponent, SignOutBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <sym-sign-out-bar [labels]="labels" (signOut)="signOut()" />
     <ion-content class="ion-padding">
       <sym-event-list [labels]="labels" [events]="events()" [loading]="loading()" [offline]="offline()" (opened)="open($event)" />
     </ion-content>
   `,
 })
-export class EventListPage implements OnInit {
+export class EventListPage {
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
   private readonly repository = inject(EVENTS_REPOSITORY);
   private readonly statuses = inject(EVENT_LIST_STATUSES);
-  private readonly options = inject(SHELL_OPTIONS);
   private readonly locator = inject(EVENT_LOCATOR);
   private readonly network = inject(NETWORK);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly labels = DEFAULT_LABELS;
+  protected readonly signOut = useSignOut();
   protected readonly events = signal<EventListItem[]>([]);
-  protected readonly loading = signal(true);
+  protected readonly loading = signal(false);
   protected readonly offline = signal(false);
-  // Set when the person chose "switch event" from inside an event, so a single event is not reopened at once.
-  private readonly switching = inject(Router).getCurrentNavigation()?.extras.state?.['switching'] === true;
+  private summaries: EventSummary[] = [];
 
   constructor() {
-    // The network came back and the session was refreshed: load what could not be loaded offline.
+    this.apply(this.route.snapshot.data['events'] as EventListData | undefined);
+    // Reacts only to the expired-to-fresh change, never to this page's own offline flag (that would loop while reads fail).
+    let wasExpired = this.session.expired();
     effect(() => {
-      if (!this.session.expired() && this.offline()) untracked(() => void this.load());
+      const expired = this.session.expired();
+      const recovered = wasExpired && !expired;
+      wasExpired = expired;
+      if (recovered) untracked(() => this.offline() && void this.reload());
     });
+    // A valid token but no network: the read failed, so try again when the device is back online.
+    const stop = this.network.onOnline(() => {
+      if (this.offline() && !this.session.expired()) void this.reload();
+    });
+    inject(DestroyRef).onDestroy(stop);
   }
 
-  ngOnInit(): Promise<void> {
-    return this.load();
+  /** Ionic keeps this page after it is left and shows the same instance again: take the data the resolver loaded for this visit. */
+  ionViewWillEnter(): void {
+    this.apply(this.route.snapshot.data['events'] as EventListData | undefined);
   }
 
-  private async load(): Promise<void> {
+  private apply(data: EventListData | undefined): void {
+    this.summaries = data?.kind === 'list' ? data.events : [];
+    this.events.set(this.summaries.map(toItem));
+    this.offline.set(data?.kind === 'offline');
+  }
+
+  private async reload(): Promise<void> {
     await this.session.start();
-    if (this.session.expired() && !this.network.isOnline()) {
-      this.offline.set(true);
-      this.loading.set(false);
-      return;
-    }
-    this.offline.set(false);
+    if (this.session.expired() && !this.network.isOnline()) return;
     this.loading.set(true);
     const result = await this.repository.listMine(this.statuses ? { statuses: this.statuses } : undefined);
     this.loading.set(false);
-    if (!result.ok) return;
-    const items = result.value.map(toItem);
-    this.events.set(items);
-    if (this.options.autoOpenSingleEvent && !this.switching && items.length === 1) await this.open(items[0]);
+    if (!result.ok) {
+      // The read failed: say so when the cause is the network, instead of "no events".
+      this.offline.set(!this.network.isOnline());
+      return;
+    }
+    this.offline.set(false);
+    this.summaries = result.value;
+    this.events.set(result.value.map(toItem));
   }
 
   protected open(event: EventListItem): Promise<boolean> {
-    return this.router.navigateByUrl(urlFor(this.locator, event, this.events()), { replaceUrl: true });
+    return this.router.navigateByUrl(eventUrl(this.locator, event, this.summaries));
   }
 }
 
@@ -92,7 +106,7 @@ export class EventListPage implements OnInit {
     </ion-content>
   `,
 })
-export class EventChooserPage implements OnInit {
+export class EventChooserPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly session = inject(SessionStore);
@@ -104,7 +118,10 @@ export class EventChooserPage implements OnInit {
   protected readonly events = signal<EventListItem[]>([]);
   protected readonly loading = signal(true);
 
-  async ngOnInit(): Promise<void> {
+  /** Ionic reuses this page for the next visit, so load the events for this visit's slug each time it is entered. */
+  async ionViewWillEnter(): Promise<void> {
+    this.loading.set(true);
+    this.events.set([]);
     await this.session.start();
     const slug = this.route.snapshot.queryParamMap.get('slug');
     const result = slug ? await this.repository.findBySlug(slug, this.statuses ? { statuses: this.statuses } : undefined) : null;
