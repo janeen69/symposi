@@ -145,6 +145,9 @@ context: |
 
   # Decisions made
   - Event URLs: path-based, /e/{slug}, one origin per app (decided in add-app-shell-and-sign-in). events.slug is unique per organisation only, so ?org= disambiguates and /choose-event lists clashes. Subdomains stay possible behind the EventLocator.
+  - Attendee navigation inside an event is a side menu (overlay, closed by default) drawn from configuration in apps/attendee: label key, route or action, and an Ionicon name per entry. The event's areas come first; Switch event and Sign out are always last. Icons are registered with addIcons so none is fetched from the network (decided in add-attendee-event-home).
+  - An event's content (FAQ groups, FAQ entries, venues, information pages) is four cached tables, 30 minutes stale, read and refreshed together. Opening the event home stores it for offline use.
+  - Attendee initial-bundle budget is 1 MB warning, 2 MB error (doubled in add-attendee-event-home so Ionic components can be used). The bundle is over the warning; revisit when it grows further. Manage keeps 500 kB and 1 MB.
 
   # Open decisions (flag in proposals that touch them)
   - Booth staff eligibility: verified email domain, organiser-attached, or invite.
