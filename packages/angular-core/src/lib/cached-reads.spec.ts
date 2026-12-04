@@ -4,12 +4,12 @@ import { RedirectCommand } from '@angular/router';
 import type { EventSummary } from '@symposi/data-access';
 import type { CachedResult, Live } from '@symposi/domain';
 import { ActiveEventStore, EVENT_LIST_STATUSES, eventResolver } from './active-event';
-import { CACHED_READS, CACHE_LIFECYCLE, staticLive, type CachedReads, type EventsBySlug } from './cached-reads';
+import { CACHED_READS, CACHE_LIFECYCLE, combineContent, mergeContent, staticLive, type CachedReads, type EventsBySlug } from './cached-reads';
 import { eventListResolver, type EventListData } from './event-list';
 import { NETWORK } from './network';
 import { SessionStore } from './session-store';
 import { SHELL_OPTIONS } from './shell-options';
-import { EVENTS_REPOSITORY, LABELS_REPOSITORY } from './symposi';
+import { CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY } from './symposi';
 
 const ev = (id: string, slug: string, org = 'o1'): EventSummary => ({ id, organisationId: org, slug, name: 'Event ' + id, status: 'live', startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'UTC', primaryColour: null, accentColour: null });
 const result = (over: Partial<CachedResult<EventSummary>> = {}): CachedResult<EventSummary> => ({ data: [], refreshing: false, lastRefreshedAt: null, error: null, offline: false, nextRefreshAllowedAt: null, ...over });
@@ -80,6 +80,40 @@ describe('the default reads (no cache provided, as in manage)', () => {
     expect((await reads.myEvents()).get().offline).toBe(true);
     expect(await reads.eventsBySlug('a')).toEqual({ state: 'offline' });
     expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it('read the event content with one request and remember nothing', async () => {
+    const content = { faqGroups: [], faqEntries: [], venues: [{ id: 'v1' }], infoPages: [] };
+    const listContent = vi.fn(async () => ({ ok: true, value: content }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: CONTENT_REPOSITORY, useValue: { listContent } },
+        { provide: NETWORK, useValue: { isOnline: () => true, onOnline: () => () => undefined } },
+      ],
+    });
+    const reads = TestBed.inject(CACHED_READS);
+    const live = await reads.eventContent('a');
+    expect(live.get()).toMatchObject({ data: content, refreshing: false, error: null });
+    expect(live.get().lastRefreshedAt).not.toBeNull();
+    await reads.refreshEventContent('a');
+    expect(listContent).toHaveBeenCalledTimes(2);
+    expect(listContent).toHaveBeenCalledWith('a');
+  });
+
+  it('read no event content while offline, and report a failed read by its label key', async () => {
+    const listContent = vi.fn(async () => ({ ok: false, labelKey: 'content.error.generic' }));
+    const online = { v: false };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: CONTENT_REPOSITORY, useValue: { listContent } },
+        { provide: NETWORK, useValue: { isOnline: () => online.v, onOnline: () => () => undefined } },
+      ],
+    });
+    const reads = TestBed.inject(CACHED_READS);
+    expect((await reads.eventContent('a')).get()).toMatchObject({ offline: true, lastRefreshedAt: null });
+    expect(listContent).not.toHaveBeenCalled();
+    online.v = true;
+    expect((await reads.refreshEventContent('a')).error).toBe('content.error.generic');
   });
 
   it('the cache lifecycle does nothing by default', async () => {
@@ -169,5 +203,48 @@ describe('eventResolver with the cache', () => {
     setup({ eventsBySlug: async () => ({ state: 'ok', events: [ev('a', 's', 'o1'), ev('b', 's', 'o2')] }), eventLabels: async () => [] });
     expect(await resolveEvent('s')).toBeInstanceOf(RedirectCommand);
     expect(await resolveEvent('s', { org: 'o2' })).toMatchObject({ kind: 'found', event: { id: 'b' } });
+  });
+});
+
+describe('combining the four content tables', () => {
+  const part = <T>(over: Partial<CachedResult<T>> = {}): CachedResult<T> => ({ data: [], refreshing: false, lastRefreshedAt: 100, error: null, offline: false, nextRefreshAllowedAt: null, ...over });
+  const parts = (over: Partial<Record<'faqGroups' | 'faqEntries' | 'venues' | 'infoPages', Partial<CachedResult<never>>>> = {}) => ({
+    faqGroups: part<never>(over.faqGroups), faqEntries: part<never>(over.faqEntries), venues: part<never>(over.venues), infoPages: part<never>(over.infoPages),
+  });
+
+  it('is refreshing if any table is, uses the oldest refresh time and the first error', () => {
+    const r = mergeContent(parts({ venues: { refreshing: true, lastRefreshedAt: 50 }, infoPages: { error: 'content.error.generic' } }));
+    expect(r).toMatchObject({ refreshing: true, lastRefreshedAt: 50, error: 'content.error.generic', offline: false });
+  });
+
+  it('has no refresh time until every table has loaded once', () => {
+    expect(mergeContent(parts({ faqEntries: { lastRefreshedAt: null } })).lastRefreshedAt).toBeNull();
+  });
+
+  it('refuses a refresh only when every table would', () => {
+    expect(mergeContent(parts({ venues: { nextRefreshAllowedAt: 500 } })).nextRefreshAllowedAt).toBeNull();
+    const all = { faqGroups: { nextRefreshAllowedAt: 900 }, faqEntries: { nextRefreshAllowedAt: 500 }, venues: { nextRefreshAllowedAt: 700 }, infoPages: { nextRefreshAllowedAt: 800 } };
+    expect(mergeContent(parts(all)).nextRefreshAllowedAt).toBe(500);
+  });
+
+  it('notifies on a change in any table and finishes when all have', async () => {
+    const make = () => {
+      let value = part<never>({ refreshing: true });
+      const listeners = new Set<(v: CachedResult<never>) => void>();
+      let finish!: () => void;
+      const done = new Promise<CachedResult<never>>((resolve) => { finish = () => { value = part<never>(); listeners.forEach((l) => l(value)); resolve(value); }; });
+      const live: Live<never> = { get: () => value, subscribe: (l) => (listeners.add(l), () => listeners.delete(l)), done: () => done };
+      return { live, finish };
+    };
+    const t = { faqGroups: make(), faqEntries: make(), venues: make(), infoPages: make() };
+    const combined = combineContent({ faqGroups: t.faqGroups.live, faqEntries: t.faqEntries.live, venues: t.venues.live, infoPages: t.infoPages.live });
+    const seen: boolean[] = [];
+    const off = combined.subscribe((v) => seen.push(v.refreshing));
+    expect(combined.get().refreshing).toBe(true);
+    const finished = combined.done();
+    Object.values(t).forEach((x) => x.finish());
+    expect((await finished).refreshing).toBe(false);
+    expect(seen.at(-1)).toBe(false);
+    off();
   });
 });

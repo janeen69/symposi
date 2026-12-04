@@ -25,6 +25,11 @@ export type TableConfig = {
 export const TABLES = {
   myEvents: { scope: 'user', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first', listsEvents: true },
   labels: { scope: 'event', staleMs: HOUR, minRefreshMs: 30_000, manualRefresh: false, mode: 'cache-first' },
+  // An event's published content. Four tables mirroring the database, refreshed together by the screens.
+  faqGroups: { scope: 'event', staleMs: 30 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  faqEntries: { scope: 'event', staleMs: 30 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  venues: { scope: 'event', staleMs: 30 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  infoPages: { scope: 'event', staleMs: 30 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
 } as const satisfies Record<string, TableConfig>;
 
 export type TableName = keyof typeof TABLES;

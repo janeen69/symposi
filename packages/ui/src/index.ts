@@ -1,5 +1,6 @@
 export * from './lib/event-list.component';
 export * from './lib/labels';
+export * from './lib/menu';
 export * from './lib/mfa.component';
 export * from './lib/not-found.component';
 export * from './lib/shells.component';

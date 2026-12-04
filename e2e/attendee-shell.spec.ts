@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addMembership, makeEvent, sql } from '../tests/integration/harness';
-import { dropOrganisation, field, only, shown, newMember, removeMember, signIn } from './support';
+import { dropOrganisation, field, only, openMenu, shown, newMember, removeMember, signIn } from './support';
 
 const APP = 'http://localhost:4200';
 const BUILT = 'http://127.0.0.1:4300'; // the production build with the service worker
@@ -47,6 +47,8 @@ test('sign in, land on the one event, and sign out', async ({ page }) => {
     await signIn(page, email);
     await expect(page).toHaveURL(`${APP}/e/spring-summit`);
     await expect(shown(page, 'event-title')).toHaveText('Spring Summit');
+
+    await openMenu(page);
 
     await (await only(page, 'sign-out')).click();
     await expect(page).toHaveURL(`${APP}/sign-in`);
@@ -97,6 +99,8 @@ test('a person with two events sees a list, switches, and never sees one event i
     // Ionic keeps earlier pages in the DOM, hidden: look at the shell that is on screen.
     const colour = (p: Page) => p.evaluate(() => ([...document.querySelectorAll<HTMLElement>('sym-attendee-shell')].find((el) => !el.closest('.ion-page-hidden'))?.style.getPropertyValue('--ion-color-primary') ?? ''));
     expect(await colour(page)).toBe('#aa3300');
+
+    await openMenu(page);
 
     await shown(page, 'switch-event').click();
     await expect(shown(page, 'events-title')).toBeVisible(); // two events: a list, not an automatic jump

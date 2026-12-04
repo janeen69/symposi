@@ -1,9 +1,58 @@
 import { InjectionToken, Injector, inject } from '@angular/core';
-import type { EventSummary, EventsRepository } from '@symposi/data-access';
+import type { ContentRepository, EventContent, EventSummary, EventsRepository } from '@symposi/data-access';
 import type { CachedResult, EventStatus, Live } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import { NETWORK } from './network';
-import { EVENTS_REPOSITORY, LABELS_REPOSITORY } from './symposi';
+import { CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY } from './symposi';
+
+/**
+ * An event's content as one result: the four tables together. Same flags as `CachedResult`:
+ * `refreshing` while any table refreshes, `lastRefreshedAt` the oldest of the four (null until all have loaded once).
+ */
+export type ContentResult = Omit<CachedResult<never>, 'data'> & { data: EventContent };
+export interface LiveContent {
+  get(): ContentResult;
+  subscribe(listener: (value: ContentResult) => void): () => void;
+  done(): Promise<ContentResult>;
+}
+
+export const EMPTY_CONTENT: EventContent = { faqGroups: [], faqEntries: [], venues: [], infoPages: [] };
+
+type ContentKey = keyof EventContent;
+type Results = { [K in ContentKey]: CachedResult<EventContent[K][number]> };
+type Lives = { [K in ContentKey]: Live<EventContent[K][number]> };
+const KEYS: ContentKey[] = ['faqGroups', 'faqEntries', 'venues', 'infoPages'];
+
+/** The four tables' results as one. */
+export function mergeContent(parts: Results): ContentResult {
+  const all = KEYS.map((k) => parts[k] as CachedResult<unknown>);
+  const allowed = all.map((r) => r.nextRefreshAllowedAt).filter((t): t is number => t !== null);
+  return {
+    data: { faqGroups: parts.faqGroups.data, faqEntries: parts.faqEntries.data, venues: parts.venues.data, infoPages: parts.infoPages.data },
+    refreshing: all.some((r) => r.refreshing),
+    lastRefreshedAt: all.some((r) => r.lastRefreshedAt === null) ? null : Math.min(...all.map((r) => r.lastRefreshedAt as number)),
+    error: all.find((r) => r.error)?.error ?? null,
+    offline: all.some((r) => r.offline),
+    // A refresh is refused only when every table would refuse it.
+    nextRefreshAllowedAt: allowed.length === all.length ? Math.min(...allowed) : null,
+  };
+}
+
+/** The four live tables as one live result. */
+export function combineContent(lives: Lives): LiveContent {
+  const get = () => mergeContent({ faqGroups: lives.faqGroups.get(), faqEntries: lives.faqEntries.get(), venues: lives.venues.get(), infoPages: lives.infoPages.get() });
+  return {
+    get,
+    subscribe(listener) {
+      const off = KEYS.map((k) => (lives[k] as Live<unknown>).subscribe(() => listener(get())));
+      return () => off.forEach((f) => f());
+    },
+    async done() {
+      await Promise.all(KEYS.map((k) => (lives[k] as Live<unknown>).done()));
+      return get();
+    },
+  };
+}
 
 /** What a lookup by address found: the events, or why there is nothing to show. */
 export type EventsBySlug = { state: 'ok'; events: EventSummary[] } | { state: 'offline' } | { state: 'error' };
@@ -20,6 +69,10 @@ export interface CachedReads {
   refreshMyEvents(statuses?: readonly EventStatus[]): Promise<CachedResult<EventSummary>>;
   /** The events behind an address. An address the cache does not know is asked of the server once, when online. */
   eventsBySlug(slug: string, statuses?: readonly EventStatus[]): Promise<EventsBySlug>;
+  /** The event's published FAQ, venues and information pages (four cached tables, read together). */
+  eventContent(eventId: string): Promise<LiveContent>;
+  /** The refresh button for content: each table is refused (no request) inside its own minimum interval. */
+  refreshEventContent(eventId: string): Promise<ContentResult>;
   /** The event's label overrides: the best available, empty when there are none or they cannot be read. */
   eventLabels(eventId: string): Promise<LabelRow[]>;
 }
@@ -57,7 +110,19 @@ export const CACHED_READS = new InjectionToken<CachedReads>('CACHED_READS', {
         nextRefreshAllowedAt: null,
       };
     };
+    const content = () => injector.get(CONTENT_REPOSITORY) as Pick<ContentRepository, 'listContent'>;
+    const contentResult = async (eventId: string): Promise<ContentResult> => {
+      const none = (offline: boolean, error: ContentResult['error'] = null): ContentResult => ({ data: EMPTY_CONTENT, refreshing: false, lastRefreshedAt: null, error, offline, nextRefreshAllowedAt: null });
+      if (!network.isOnline()) return none(true);
+      const r = await content().listContent(eventId);
+      return r.ok ? { ...none(false), data: r.value, lastRefreshedAt: Date.now() } : none(!network.isOnline(), r.labelKey);
+    };
     return {
+      eventContent: async (eventId) => {
+        const value = await contentResult(eventId);
+        return { get: () => value, subscribe: () => () => undefined, done: () => Promise.resolve(value) };
+      },
+      refreshEventContent: contentResult,
       myEvents: async (statuses) => staticLive(await result(statuses)),
       refreshMyEvents: (statuses) => result(statuses),
       eventsBySlug: async (slug, statuses) => {

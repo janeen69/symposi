@@ -16,7 +16,7 @@ No framework and no Supabase in here. The reader is handed a **fetcher** (a func
 
 ## Rules
 
-- **Add a table** by adding an entry to `TABLES` in `src/registry.ts` (stale time, minimum interval, manual refresh, mode, scope). A table that is not there cannot be read. `registry.test.ts` checks every entry.
+- **Add a table** by adding an entry to `TABLES` in `src/registry.ts` (stale time, minimum interval, manual refresh, mode, scope). A table that is not there cannot be read. `registry.test.ts` checks every entry. An event's content is four tables (`faqGroups`, `faqEntries`, `venues`, `infoPages`) read and refreshed together by `CachedReads.eventContent` / `refreshEventContent` (`content.test.ts` proves pruning, sign-out and user change cover all four).
 - **Replace only.** A successful refresh deletes the scope's rows and writes the new ones in one transaction, so rows deleted or hidden on the server disappear. There is no delta sync (hard deletes and unpublishing leave no trace to pull); do not add `updated_at` cursors without tombstones.
 - **Scopes never mix.** Every read names its scope (a user id or an event id). Event-scoped rows are removed when the person's event list no longer contains the event (`listsEvents`).
 - **Whose data it is.** Call `bindUser(userId)` after sign-in (it empties a cache that belongs to someone else) and `clearAll()` on sign-out. A request in flight at that moment cannot write afterwards.

@@ -1,6 +1,6 @@
 import { EnvironmentProviders, Injector, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
-import { CACHED_READS, CACHE_LIFECYCLE, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SessionStore, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
-import type { EventSummary } from '@symposi/data-access';
+import { CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SessionStore, combineContent, mergeContent, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
+import type { EventSummary, FaqEntry, FaqGroup, InfoPage, Venue } from '@symposi/data-access';
 import type { EventStatus } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import type { CachedReader, CacheStore, Clock, FetchResult } from '@symposi/offline';
@@ -72,6 +72,7 @@ function lazyReader(injector: Injector, network: Network, options: { store?: Cac
 function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads {
   const events = () => injector.get(EVENTS_REPOSITORY);
   const labels = () => injector.get(LABELS_REPOSITORY);
+  const content = () => injector.get(CONTENT_REPOSITORY);
   const network = injector.get(NETWORK);
   const session = () => injector.get(SessionStore);
   const userId = () => session().userId() ?? '';
@@ -80,7 +81,39 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
 
   const myEvents: CachedReads['myEvents'] = async (statuses) => (await loadReader()).read<EventSummary>('myEvents', userId(), eventFetcher(statuses));
 
+  // The four content tables: one fetcher each, read and refreshed together for one event.
+  const contentFetchers = (id: string) => ({
+    faqGroups: () => content().listFaqGroups(id),
+    faqEntries: () => content().listFaqEntries(id),
+    venues: () => content().listVenues(id),
+    infoPages: () => content().listInfoPages(id),
+  });
+
   return {
+    async eventContent(eventId) {
+      const reader = await loadReader();
+      const f = contentFetchers(eventId);
+      const [faqGroups, faqEntries, venues, infoPages] = await Promise.all([
+        reader.read<FaqGroup>('faqGroups', eventId, f.faqGroups),
+        reader.read<FaqEntry>('faqEntries', eventId, f.faqEntries),
+        reader.read<Venue>('venues', eventId, f.venues),
+        reader.read<InfoPage>('infoPages', eventId, f.infoPages),
+      ]);
+      return combineContent({ faqGroups, faqEntries, venues, infoPages });
+    },
+
+    async refreshEventContent(eventId) {
+      const reader = await loadReader();
+      const f = contentFetchers(eventId);
+      const [faqGroups, faqEntries, venues, infoPages] = await Promise.all([
+        reader.refresh<FaqGroup>('faqGroups', eventId, f.faqGroups),
+        reader.refresh<FaqEntry>('faqEntries', eventId, f.faqEntries),
+        reader.refresh<Venue>('venues', eventId, f.venues),
+        reader.refresh<InfoPage>('infoPages', eventId, f.infoPages),
+      ]);
+      return mergeContent({ faqGroups, faqEntries, venues, infoPages });
+    },
+
     myEvents,
     refreshMyEvents: async (statuses) => (await loadReader()).refresh<EventSummary>('myEvents', userId(), eventFetcher(statuses)),
 

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideIonicAngular } from '@ionic/angular';
+import type { MenuEntry } from './menu';
 import { AttendeeShellComponent, ManageShellComponent } from './shells.component';
 import { keyLabels, literalText } from './testing';
 
@@ -14,25 +15,70 @@ function create<T>(component: new () => T, inputs: Record<string, unknown> = {})
   return { fixture, host: fixture.nativeElement as HTMLElement, instance: fixture.componentInstance };
 }
 
+const ENTRIES: MenuEntry[] = [
+  { id: 'home', labelKey: 'nav.home', icon: 'home-outline', path: '' },
+  { id: 'info', labelKey: 'pages.title', icon: 'information-circle-outline', path: 'pages' },
+  { id: 'faq', labelKey: 'faq.title', icon: 'help-circle-outline', path: 'faq' },
+  { id: 'venues', labelKey: 'venues.title', icon: 'location-outline', path: 'venues' },
+  { id: 'switch-event', labelKey: 'shell.events.switch', icon: 'swap-horizontal-outline', action: 'switchEvent' },
+  { id: 'sign-out', labelKey: 'shell.signout', icon: 'log-out-outline', action: 'signOut' },
+];
+const items = (host: HTMLElement) => [...host.querySelectorAll('ion-menu ion-item')] as HTMLElement[];
+
 describe('AttendeeShellComponent', () => {
   it('shows the event name and label-driven controls only', () => {
-    const { host, fixture } = create(AttendeeShellComponent);
+    const { host, fixture } = create(AttendeeShellComponent, { entries: ENTRIES });
     expect(host.querySelector('[data-testid="shell-title"]')?.textContent).toBe('Spring Summit');
-    expect(literalText(fixture).replace('SpringSummit', '')).toBe('');
+    expect(literalText(fixture).replace(/SpringSummit/g, '')).toBe('');
   });
 
-  it('emits sign-out and switch-event', () => {
-    const { host, instance } = create(AttendeeShellComponent);
+  it('has a menu button named by a label key, and the menu is closed by default', () => {
+    const { host } = create(AttendeeShellComponent, { entries: ENTRIES });
+    expect(host.querySelector('[data-testid="menu-toggle"]')?.getAttribute('aria-label')).toBe('[nav.menu]');
+    expect(host.querySelector('ion-menu')?.classList.contains('show-menu')).toBe(false);
+  });
+
+  it('draws the entries in the configured order, switch event and sign out last, each with its icon', () => {
+    const { host } = create(AttendeeShellComponent, { entries: ENTRIES });
+    expect(items(host).map((i) => i.textContent?.trim())).toEqual(['[nav.home]', '[pages.title]', '[faq.title]', '[venues.title]', '[shell.events.switch]', '[shell.signout]']);
+    expect(items(host).map((i) => (i.querySelector('ion-icon') as (HTMLElement & { name?: string }) | null)?.name)).toEqual(ENTRIES.map((e) => e.icon));
+    expect(items(host).slice(-2).map((i) => i.getAttribute('data-testid'))).toEqual(['switch-event', 'sign-out']);
+  });
+
+  it('shows an entry without an icon, or with an unknown one, and nothing fails', () => {
+    const { host } = create(AttendeeShellComponent, { entries: [{ id: 'a', labelKey: 'nav.home', path: '' }, { id: 'b', labelKey: 'faq.title', icon: 'no-such-icon', path: 'faq' }] });
+    expect(items(host)).toHaveLength(2);
+    expect(items(host)[0].querySelector('ion-icon')).toBeNull();
+  });
+
+  it('marks the open area as current', () => {
+    const { host } = create(AttendeeShellComponent, { entries: ENTRIES, activeId: 'faq' });
+    expect(items(host).map((i) => i.getAttribute('aria-current'))).toEqual([null, null, 'page', null, null, null]);
+  });
+
+  it('reports a chosen area, switch-event and sign-out', () => {
+    const { host, instance } = create(AttendeeShellComponent, { entries: ENTRIES });
     const seen: string[] = [];
+    instance.navigate.subscribe((e) => seen.push(`go:${e.path}`));
     instance.signOut.subscribe(() => seen.push('out'));
     instance.switchEvent.subscribe(() => seen.push('switch'));
-    (host.querySelector('[data-testid="sign-out"]') as HTMLElement).click();
+    (host.querySelector('[data-testid="menu-faq"]') as HTMLElement).click();
     (host.querySelector('[data-testid="switch-event"]') as HTMLElement).click();
-    expect(seen).toEqual(['out', 'switch']);
+    (host.querySelector('[data-testid="sign-out"]') as HTMLElement).click();
+    expect(seen).toEqual(['go:faq', 'switch', 'out']);
   });
 
-  it('can hide the tab bar', () => {
-    expect(create(AttendeeShellComponent, { showTabs: false }).host.querySelector('[data-testid="switch-event"]')).toBeNull();
+  it('has no tab bar: switch event and sign out are only in the menu', () => {
+    const { host } = create(AttendeeShellComponent, { entries: ENTRIES });
+    expect(host.querySelector('ion-tab-bar, ion-footer')).toBeNull();
+    expect(host.querySelectorAll('[data-testid="sign-out"]')).toHaveLength(1);
+    expect(host.querySelector('ion-header [data-testid="sign-out"]')).toBeNull();
+  });
+
+  it('gives each shell its own content id, so stacked pages cannot clash', () => {
+    const a = create(AttendeeShellComponent, { entries: ENTRIES }).host.querySelector('.ion-page')?.id;
+    const b = create(AttendeeShellComponent, { entries: ENTRIES }).host.querySelector('.ion-page')?.id;
+    expect(a).not.toBe(b);
   });
 
   it('puts the event colours on its own element, not on :root, and replaces them for the next event', () => {

@@ -76,3 +76,9 @@ export async function only(page: Page, testId: string) {
   await expect(locator).toHaveCount(1);
   return locator;
 }
+
+/** Opens the attendee side menu of the event on screen. Its entries (switch event, sign out) are not visible until it is open. */
+export async function openMenu(page: Page) {
+  await (await only(page, 'menu-toggle')).click();
+  await expect(page.locator('ion-menu.show-menu')).toHaveCount(1);
+}

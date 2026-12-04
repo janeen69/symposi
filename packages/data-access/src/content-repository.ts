@@ -78,10 +78,10 @@ export class ContentRepository {
   /** Everything the caller may see of one event, in reading order: four reads in parallel, one set. */
   async listContent(eventId: string): Promise<Result<EventContent>> {
     const [groups, entries, venues, pages] = await Promise.all([
-      this.list<FaqGroup>('faq_group', eventId),
-      this.list<FaqEntry>('faq_entry', eventId),
-      this.list<Venue>('venue', eventId),
-      this.list<InfoPage>('info_page', eventId),
+      this.listFaqGroups(eventId),
+      this.listFaqEntries(eventId),
+      this.listVenues(eventId),
+      this.listInfoPages(eventId),
     ]);
     if (!groups.ok) return groups;
     if (!entries.ok) return entries;
@@ -89,6 +89,12 @@ export class ContentRepository {
     if (!pages.ok) return pages;
     return ok({ faqGroups: groups.value, faqEntries: entries.value, venues: venues.value, infoPages: pages.value });
   }
+
+  // One read per kind, in reading order: each cached table in the attendee app has its own fetcher.
+  listFaqGroups(eventId: string) { return this.list<FaqGroup>('faq_group', eventId); }
+  listFaqEntries(eventId: string) { return this.list<FaqEntry>('faq_entry', eventId); }
+  listVenues(eventId: string) { return this.list<Venue>('venue', eventId); }
+  listInfoPages(eventId: string) { return this.list<InfoPage>('info_page', eventId); }
 
   // -------------------------------------------------------------------------- FAQ groups
 

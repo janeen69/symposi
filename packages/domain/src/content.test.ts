@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  CONTENT_FIELDS, CONTENT_LABELS, CONTENT_LIMITS, LABEL_DEFAULTS, SLUG_PATTERN, charLength, isLabelKey,
+  CONTENT_FIELDS, CONTENT_LABELS, CONTENT_LIMITS, LABEL_DEFAULTS, SLUG_PATTERN, charLength, isLabelKey, labelParams,
   validateContentFields, validateMarkdownSource, validatePlainText, validateSlug, type ContentKind, type TextProblem,
 } from './index';
 
@@ -119,7 +119,13 @@ test('the content label keys are registered with non-blank English defaults', ()
     assert.ok(/\S/.test(text));
     assert.equal(LABEL_DEFAULTS[key as keyof typeof LABEL_DEFAULTS], text);
   }
-  for (const key of ['faq.title', 'faq.empty_state', 'venues.title', 'venues.empty_state', 'pages.empty_state']) assert.ok(isLabelKey(key), key);
+  for (const key of ['faq.title', 'faq.empty_state', 'venues.title', 'venues.empty_state', 'pages.empty_state', 'pages.title', 'pages.back', 'nav.home', 'nav.menu', 'home.intro', 'home.dates', 'home.date_single']) assert.ok(isLabelKey(key), key);
+});
+
+test('the event home labels take the parameters the home screen supplies', () => {
+  assert.deepEqual(labelParams('home.intro'), ['event']);
+  assert.deepEqual(labelParams('home.dates'), ['start', 'end', 'timezone']);
+  assert.deepEqual(labelParams('home.date_single'), ['start', 'timezone']);
 });
 
 test('every validation reason has a content.error key, so the repository can never yield an unregistered key', () => {

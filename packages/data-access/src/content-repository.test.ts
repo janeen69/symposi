@@ -62,6 +62,33 @@ test('listContent: four ordered reads of one event, mapped to camelCase, as one 
   }
 });
 
+test('the per-kind reads each ask one table of one event, in reading order, and map to camelCase', async () => {
+  const reads = [
+    ['listFaqGroups', 'faq_groups', { ...base, title: 'General' }, { title: 'General' }],
+    ['listFaqEntries', 'faq_entries', { ...base, group_id: 'g1', question: 'Where?', answer_md: 'Here' }, { groupId: 'g1', question: 'Where?', answerMd: 'Here' }],
+    ['listVenues', 'venues', { ...base, name: 'Hall', address: '1 Road\nTown', notes_md: null }, { name: 'Hall', address: '1 Road\nTown', notesMd: null }],
+    ['listInfoPages', 'info_pages', { ...base, slug: 'about', title: 'About', body_md: 'Body' }, { slug: 'about', title: 'About', bodyMd: 'Body' }],
+  ] as const;
+  for (const [method, table, row, mapped] of reads) {
+    const { repo, calls } = fakeClient(() => ok([row]));
+    const res = await repo[method]('e1');
+    assert.ok(res.ok, method);
+    assert.equal((res.value as unknown[]).length, 1);
+    assert.deepEqual((res.value as Record<string, unknown>[])[0], { id: 'r1', organisationId: 'o1', eventId: 'e1', sortOrder: 0, isPublished: false, createdAt: '2027-01-01T00:00:00Z', updatedAt: '2027-01-01T00:00:00Z', ...mapped });
+    assert.equal(calls.length, 1, `${method} makes one request`);
+    assert.equal(calls[0].table, table);
+    assert.deepEqual(calls[0].filters, [['event_id', 'e1']]);
+    assert.deepEqual(calls[0].orders, ['sort_order', 'created_at', 'id']);
+  }
+});
+
+test('a per-kind read fails with a label key, never raw text, and does not throw', async () => {
+  const denied = fakeClient(() => err('42501'));
+  assert.deepEqual(await denied.repo.listVenues('e1'), { ok: false, labelKey: 'content.error.not_allowed' });
+  const down = fakeClient(() => { throw new Error('network'); });
+  assert.deepEqual(await down.repo.listFaqGroups('e1'), { ok: false, labelKey: 'content.error.generic' });
+});
+
 test('listContent: an empty event is a success with four empty lists', async () => {
   const { repo } = fakeClient(() => ok([]));
   assert.deepEqual(await repo.listContent('e1'), { ok: true, value: { faqGroups: [], faqEntries: [], venues: [], infoPages: [] } });

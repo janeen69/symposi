@@ -1,5 +1,6 @@
 export * from './lib/cached-reads';
 export * from './lib/active-event';
+export * from './lib/event-content';
 export * from './lib/event-list';
 export * from './lib/event-locator';
 export * from './lib/guards';

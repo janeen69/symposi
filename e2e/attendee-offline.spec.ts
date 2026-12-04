@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addMembership, makeEvent, sql } from '../tests/integration/harness';
-import { dropOrganisation, newMember, only, removeMember, shown, signIn } from './support';
+import { dropOrganisation, newMember, only, openMenu, removeMember, shown, signIn } from './support';
 
 const APP = 'http://localhost:4200';
 const BUILT = 'http://127.0.0.1:4300'; // the production build with the service worker
@@ -63,6 +63,7 @@ const eventNames = (page: Page) => shown(page, 'event-name').allInnerTexts();
 async function backToList(page: Page) {
   await shown(page, 'open-event').first().click();
   await expect(shown(page, 'event-title')).toBeVisible();
+  await openMenu(page);
   await shown(page, 'switch-event').click();
   await expect(shown(page, 'events-title')).toBeVisible();
 }
@@ -79,6 +80,7 @@ test('an event opened online opens offline from the cold start, with its label o
     await expect(shown(page, 'events-title')).toBeVisible();
     await shown(page, 'open-event').first().click();
     await expect(shown(page, 'event-title')).toHaveText('Autumn Forum');
+    await openMenu(page);
     await expect(await only(page, 'sign-out')).toHaveText('Leave'); // the override, read online
     await page.reload(); // the service worker controls the page from the next load
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
@@ -92,6 +94,7 @@ test('an event opened online opens offline from the cold start, with its label o
 
     await page.goto(`${BUILT}/e/${slug}`); // a cold start straight onto the event
     await expect(shown(page, 'event-title')).toHaveText('Autumn Forum');
+    await openMenu(page);
     await expect(await only(page, 'sign-out')).toHaveText('Leave');
     expect(dataRequests).toEqual([]);
   } finally {
@@ -150,6 +153,7 @@ test('a revoked membership removes that event’s stored data after the next onl
     await shown(page, 'open-event').first().click(); // Autumn Forum: its labels are now stored too
     await expect(shown(page, 'event-title')).toHaveText('Autumn Forum');
     await expect.poll(async () => (await deviceData(page)).rows.some((r) => r.table === 'labels' && r.scopeId === other.eventId)).toBe(true);
+    await openMenu(page);
     await shown(page, 'switch-event').click();
     await expect(shown(page, 'events-title')).toBeVisible();
 
@@ -174,7 +178,7 @@ test('sign-out empties the device, and the next person on it never sees the firs
     await expect(shown(page, 'event-name')).toHaveText(['Autumn Forum', 'Spring Summit']);
     expect((await deviceData(page)).rows.length).toBeGreaterThan(0);
 
-    await shown(page, 'sign-out').click();
+    await shown(page, 'sign-out').click(); // the event list has its own sign-out; only an open event has the menu
     await expect(shown(page, 'sign-in-title')).toBeVisible();
     await expect.poll(async () => (await deviceData(page))).toEqual({ rows: [], meta: [], owner: [] });
 

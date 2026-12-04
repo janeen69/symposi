@@ -1,6 +1,13 @@
 // Label keys for the content pages (FAQ, venues, information pages) and for the content editor's
 // error messages, with English defaults. No hard-coded text: organisers can reword these per event.
 export const CONTENT_LABELS = {
+  'nav.home': 'Home',
+  'nav.menu': 'Menu',
+  'home.intro': 'Welcome to {{event}}.',
+  'home.dates': '{{start}} to {{end}} ({{timezone}})',
+  'home.date_single': '{{start}} ({{timezone}})',
+  'pages.title': 'Info',
+  'pages.back': 'Back to information',
   'faq.title': 'Frequently asked questions',
   'faq.empty_state': 'No questions have been published yet.',
   'venues.title': 'Venues',

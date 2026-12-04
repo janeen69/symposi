@@ -20,6 +20,17 @@ describe('attendee routes', () => {
     expect(route('e/:slug')?.resolve).toEqual({ event: eventResolver });
   });
 
+  it('an event has a home and lazy areas for pages, one page, the FAQ and venues, and unknown areas go home', () => {
+    const children = route('e/:slug')?.children ?? [];
+    expect(children.map((c) => c.path)).toEqual(['', 'pages', 'pages/:pageSlug', 'faq', 'venues', '**']);
+    for (const c of children.slice(0, 5)) expect(c.loadComponent, c.path).toBeTypeOf('function');
+    expect(children.at(-1)?.redirectTo).toBe('');
+  });
+
+  it('the event is resolved once for the parent, not again for each area', () => {
+    for (const c of route('e/:slug')?.children ?? []) expect(c.resolve, c.path).toBeUndefined();
+  });
+
   it('unknown addresses go to the event list, which sends signed-out people to sign-in', () => {
     expect(route('**')?.redirectTo).toBe('');
   });

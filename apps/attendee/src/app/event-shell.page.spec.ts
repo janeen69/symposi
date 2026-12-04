@@ -13,11 +13,13 @@ const found = (id: string, name: string, primary: string | null, rows: { eventId
 function setup() {
   const signOut = vi.fn(async () => ({ ok: true }));
   TestBed.configureTestingModule({ providers: [provideIonicAngular(), provideRouter([]), { provide: SessionStore, useValue: { signOut } }] });
-  const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+  const router = TestBed.inject(Router);
+  const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+  vi.spyOn(router, 'navigate').mockResolvedValue(true);
   const store = TestBed.inject(ActiveEventStore);
   const fixture = TestBed.createComponent(EventShellPage);
   const host = fixture.nativeElement as HTMLElement;
-  return { store, fixture, host, navigate, signOut, shell: () => host.querySelector('sym-attendee-shell') as HTMLElement | null };
+  return { store, fixture, host, navigate, signOut, router, shell: () => host.querySelector('sym-attendee-shell') as HTMLElement | null };
 }
 
 describe('attendee event shell page', () => {
@@ -25,7 +27,7 @@ describe('attendee event shell page', () => {
     const { store, fixture, host, shell } = setup();
     store.resolution.set(found('a', 'Spring Summit', '#112233'));
     fixture.detectChanges();
-    expect(host.querySelector('[data-testid="event-title"]')?.textContent).toBe('Spring Summit');
+    expect(host.querySelector('[data-testid="shell-title"]')?.textContent).toBe('Spring Summit');
     expect(shell()?.style.getPropertyValue('--ion-color-primary')).toBe('#112233');
     expect(document.documentElement.style.getPropertyValue('--ion-color-primary')).toBe('');
   });
@@ -81,5 +83,25 @@ describe('attendee event shell page', () => {
     expect(signOut).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/sign-in');
     expect(store.resolution()).toBeNull();
+  });
+
+  it('has the side menu with the areas first and switch event and sign out last, and no tab bar', () => {
+    const { store, fixture, host } = setup();
+    store.resolution.set(found('a', 'A', null));
+    fixture.detectChanges();
+    const ids = [...host.querySelectorAll('ion-menu ion-item')].map((i) => i.getAttribute('data-testid'));
+    expect(ids).toEqual(['menu-home', 'menu-info', 'menu-faq', 'menu-venues', 'switch-event', 'sign-out']);
+    expect(host.querySelector('ion-tab-bar')).toBeNull();
+    expect(host.querySelector('router-outlet, ion-router-outlet')).not.toBeNull();
+  });
+
+  it('chooses an area relative to the event, keeping the query (?org=)', () => {
+    const { store, fixture, host, router } = setup();
+    store.resolution.set(found('a', 'A', null));
+    fixture.detectChanges();
+    (host.querySelector('[data-testid="menu-faq"]') as HTMLElement).click();
+    expect(router.navigate).toHaveBeenCalledWith(['faq'], expect.objectContaining({ queryParamsHandling: 'preserve' }));
+    (host.querySelector('[data-testid="menu-home"]') as HTMLElement).click();
+    expect(router.navigate).toHaveBeenLastCalledWith(['.'], expect.objectContaining({ queryParamsHandling: 'preserve' }));
   });
 });
