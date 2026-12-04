@@ -63,6 +63,15 @@ export class SessionStore {
     return result;
   }
 
+  /** The sign-in challenge: verifies the code against the person's verified authenticator factor. */
+  async verifyChallenge(code: string) {
+    const factors = await this.auth.listVerifiedFactors();
+    if (!factors.ok) return factors;
+    const factor = factors.value[0];
+    if (!factor) return { ok: false as const, labelKey: 'auth.error.mfa_code_invalid' as const };
+    return this.verifyTotp(factor.id, code);
+  }
+
   /** Ends the session. The local state is cleared even when revoking the token failed (offline). */
   async signOut() {
     const result = await this.auth.signOut();

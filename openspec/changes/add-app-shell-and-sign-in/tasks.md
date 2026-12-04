@@ -32,16 +32,16 @@ Prerequisites already in place: tenancy, access, auth, labels and content change
 
 ## 5. Attendee app (`apps/attendee`)
 
-- [ ] 5.1 Wire routes: `/sign-in`, `/` (event list, auto-open when exactly one), `/e/:slug` (shell with `eventResolver`), chooser route; keep `/dev/smoke` dev-only; verify router unit tests for each route and guard
-- [ ] 5.2 Load per-event label overrides and apply the event theme when an event resolves; clear event, labels and theme before the next event loads; verify a unit test that switching A to B leaves no A data or colours
-- [ ] 5.3 Show the offline state from the stored session without any data request; verify a unit test that no repository call is made while expired and offline, and that one happens after reconnect
+- [x] 5.1 Wire routes: `/sign-in`, `/` (event list, auto-open when exactly one), `/e/:slug` (shell with `eventResolver`), chooser route; keep `/dev/smoke` dev-only; verify router unit tests for each route and guard
+- [x] 5.2 Load per-event label overrides and apply the event theme when an event resolves; clear event, labels and theme before the next event loads; verify a unit test that switching A to B leaves no A data or colours
+- [x] 5.3 Show the offline state from the stored session without any data request; verify a unit test that no repository call is made while expired and offline, and that one happens after reconnect
 - [ ] 5.4 Verify the service worker config still serves the shell at `/e/*` deep links (navigation fallback), by checking `ngsw-config.json` and the existing PWA e2e
 
 ## 6. Manage app (`apps/manage`)
 
-- [ ] 6.1 Wire routes: `/sign-in`, `/mfa/enrol`, `/mfa/challenge`, `/` (event list behind `requireAal2`), `/e/:slug` (split-pane shell); verify router unit tests including the viewer role seeing no edit entry points
-- [ ] 6.2 Show `shell.manage.no_access` for a user who holds no organiser role; verify a unit test
-- [ ] 6.3 Apply the event theme and load label overrides after the event resolves; verify a unit test mirroring 5.2
+- [x] 6.1 Wire routes: `/sign-in`, `/mfa/enrol`, `/mfa/challenge`, `/` (event list behind `requireAal2`), `/e/:slug` (split-pane shell); verify router unit tests including the viewer role seeing no edit entry points
+- [x] 6.2 Show `shell.manage.no_access` for a user who holds no organiser role; verify a unit test
+- [x] 6.3 Apply the event theme and load label overrides after the event resolves; verify a unit test mirroring 5.2
 
 ## 7. End-to-end (`e2e`)
 
