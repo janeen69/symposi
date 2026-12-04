@@ -148,6 +148,8 @@ context: |
   - Attendee navigation inside an event is a side menu (overlay, closed by default) drawn from configuration in apps/attendee: label key, route or action, and an Ionicon name per entry. The event's areas come first; Switch event and Sign out are always last. Icons are registered with addIcons so none is fetched from the network (decided in add-attendee-event-home).
   - An event's content (FAQ groups, FAQ entries, venues, information pages) is four cached tables, 30 minutes stale, read and refreshed together. Opening the event home stores it for offline use.
   - Attendee initial-bundle budget is 1 MB warning, 2 MB error (doubled in add-attendee-event-home so Ionic components can be used). The bundle is over the warning; revisit when it grows further. Manage was doubled the same way in add-manage-event-content (1 MB warning, 2 MB error).
+  - Manage is online-only: it reads and writes through the repositories (RLS decides) with no cache, re-reading after every write. Its event area is a parent route at /e/{slug} with lazy children, and its side menu is drawn from configuration in apps/manage like the attendee one. Edit controls are hidden for viewers (EditingStore, display only). Reordering uses up and down buttons; the last write wins on concurrent edits (decided in add-manage-event-content).
+  - The Wording screen lists attendee-facing label keys only: keys with a `manage` segment and the content.error.* / labels.error.* save errors are organiser text and are not reworded per event.
 
   # Open decisions (flag in proposals that touch them)
   - Booth staff eligibility: verified email domain, organiser-attached, or invite.
