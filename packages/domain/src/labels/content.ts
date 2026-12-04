@@ -22,5 +22,6 @@ export const CONTENT_LABELS = {
   'content.error.control_chars': 'This text contains characters that are not allowed.',
   'content.error.line_breaks': 'This field must be a single line.',
   'content.error.bad_slug': 'Use lower-case letters and digits separated by single hyphens.',
+  'content.error.bad_time': 'The end must be after the start, and the time must exist in the event\'s time zone.',
   'content.error.duplicate': 'That name or address is already used in this event.',
 } as const;

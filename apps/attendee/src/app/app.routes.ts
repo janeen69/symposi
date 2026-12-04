@@ -16,6 +16,8 @@ export const appRoutes: Route[] = [
     resolve: { event: eventResolver },
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./event/event-home.page').then((m) => m.EventHomePage) },
+      { path: 'schedule', loadComponent: () => import('./event/schedule.page').then((m) => m.SchedulePage) },
+      { path: 'schedule/:sessionId', loadComponent: () => import('./event/session.page').then((m) => m.SessionPage) },
       { path: 'pages', loadComponent: () => import('./event/info-pages.page').then((m) => m.InfoPagesPage) },
       { path: 'pages/:pageSlug', loadComponent: () => import('./event/info-page.page').then((m) => m.InfoPagePage) },
       { path: 'faq', loadComponent: () => import('./event/faq.page').then((m) => m.FaqPage) },

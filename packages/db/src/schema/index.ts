@@ -14,3 +14,4 @@ export * from './faq-groups';
 export * from './faq-entries';
 export * from './venues';
 export * from './info-pages';
+export * from './schedule';

@@ -47,6 +47,7 @@ All pin `search_path` to empty and take identity only from the JWT (`auth.uid()`
 - `user_emails`: lower-cases addresses; editing an address resets verification; only privileged code can set `verified_at`. Setting `verified_at` links matching email-only memberships (`link_memberships_for_verified_email`).
 - `auth.users` insert/confirm: creates `profiles`, `profile_private` and the primary `user_emails` row, verified when the provider confirmed it.
 - `event_memberships`: a published or live event always keeps one linked `organiser_owner`; deleting an account nulls `user_id` and sets `anonymised_at` (email cleared); new organisations get the six default attendee types.
+- Schedule tables (`tracks`, `rooms`, `session_types`, `speakers`, `sessions`, `session_speakers`): the shared `guard_event_content` trigger records `updated_by` and refuses to move a row to another event. Links from sessions to room, track and type, and from rooms to venues, are composite foreign keys with `ON DELETE SET NULL (column)` (so the event stays), which Drizzle cannot express: they live in the hand-written `0022` migration. `public.set_session_speakers(session, speaker_ids[])` (SECURITY INVOKER, editor check inside) replaces a session's ordered speakers atomically.
 
 ## Testing (supabase/tests/database)
 

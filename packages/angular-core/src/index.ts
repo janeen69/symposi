@@ -14,3 +14,5 @@ export * from './lib/session-redirect';
 export * from './lib/shell-options';
 export * from './lib/session-store';
 export * from './lib/symposi';
+export * from './lib/schedule-editor';
+export * from './lib/schedule-store';

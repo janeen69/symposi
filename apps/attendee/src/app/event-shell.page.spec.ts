@@ -90,7 +90,7 @@ describe('attendee event shell page', () => {
     store.resolution.set(found('a', 'A', null));
     fixture.detectChanges();
     const ids = [...host.querySelectorAll('ion-menu ion-item')].map((i) => i.getAttribute('data-testid'));
-    expect(ids).toEqual(['menu-home', 'menu-info', 'menu-faq', 'menu-venues', 'switch-event', 'sign-out']);
+    expect(ids).toEqual(['menu-home', 'menu-schedule', 'menu-info', 'menu-faq', 'menu-venues', 'switch-event', 'sign-out']);
     expect(host.querySelector('ion-tab-bar')).toBeNull();
     expect(host.querySelector('router-outlet, ion-router-outlet')).not.toBeNull();
   });

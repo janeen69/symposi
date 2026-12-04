@@ -1,9 +1,9 @@
 import { InjectionToken, Injector, inject } from '@angular/core';
-import type { ContentRepository, EventContent, EventSummary, EventsRepository } from '@symposi/data-access';
+import type { ContentRepository, EventContent, EventSummary, EventsRepository, Schedule, ScheduleRepository } from '@symposi/data-access';
 import type { CachedResult, EventStatus, Live } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import { NETWORK } from './network';
-import { CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY } from './symposi';
+import { CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY } from './symposi';
 
 /**
  * An event's content as one result: the four tables together. Same flags as `CachedResult`:
@@ -54,6 +54,55 @@ export function combineContent(lives: Lives): LiveContent {
   };
 }
 
+/** An event's schedule as one result: the six tables together, with the same flags as `ContentResult`. */
+export type ScheduleResult = Omit<CachedResult<never>, 'data'> & { data: Schedule };
+export interface LiveSchedule {
+  get(): ScheduleResult;
+  subscribe(listener: (value: ScheduleResult) => void): () => void;
+  done(): Promise<ScheduleResult>;
+}
+
+export const EMPTY_SCHEDULE: Schedule = { tracks: [], rooms: [], sessionTypes: [], speakers: [], sessions: [], sessionSpeakers: [] };
+
+type ScheduleKey = keyof Schedule;
+type ScheduleResults = { [K in ScheduleKey]: CachedResult<Schedule[K][number]> };
+type ScheduleLives = { [K in ScheduleKey]: Live<Schedule[K][number]> };
+const SCHEDULE_KEYS: ScheduleKey[] = ['tracks', 'rooms', 'sessionTypes', 'speakers', 'sessions', 'sessionSpeakers'];
+
+/** The six tables' results as one. */
+export function mergeSchedule(parts: ScheduleResults): ScheduleResult {
+  const all = SCHEDULE_KEYS.map((k) => parts[k] as CachedResult<unknown>);
+  const allowed = all.map((r) => r.nextRefreshAllowedAt).filter((t): t is number => t !== null);
+  return {
+    data: { tracks: parts.tracks.data, rooms: parts.rooms.data, sessionTypes: parts.sessionTypes.data, speakers: parts.speakers.data, sessions: parts.sessions.data, sessionSpeakers: parts.sessionSpeakers.data },
+    refreshing: all.some((r) => r.refreshing),
+    lastRefreshedAt: all.some((r) => r.lastRefreshedAt === null) ? null : Math.min(...all.map((r) => r.lastRefreshedAt as number)),
+    error: all.find((r) => r.error)?.error ?? null,
+    offline: all.some((r) => r.offline),
+    // A refresh is refused only when every table would refuse it.
+    nextRefreshAllowedAt: allowed.length === all.length ? Math.min(...allowed) : null,
+  };
+}
+
+/** The six live tables as one live result. */
+export function combineSchedule(lives: ScheduleLives): LiveSchedule {
+  const get = () => mergeSchedule({
+    tracks: lives.tracks.get(), rooms: lives.rooms.get(), sessionTypes: lives.sessionTypes.get(),
+    speakers: lives.speakers.get(), sessions: lives.sessions.get(), sessionSpeakers: lives.sessionSpeakers.get(),
+  });
+  return {
+    get,
+    subscribe(listener) {
+      const off = SCHEDULE_KEYS.map((k) => (lives[k] as Live<unknown>).subscribe(() => listener(get())));
+      return () => off.forEach((f) => f());
+    },
+    async done() {
+      await Promise.all(SCHEDULE_KEYS.map((k) => (lives[k] as Live<unknown>).done()));
+      return get();
+    },
+  };
+}
+
 /** What a lookup by address found: the events, or why there is nothing to show. */
 export type EventsBySlug = { state: 'ok'; events: EventSummary[] } | { state: 'offline' } | { state: 'error' };
 
@@ -73,6 +122,10 @@ export interface CachedReads {
   eventContent(eventId: string): Promise<LiveContent>;
   /** The refresh button for content: each table is refused (no request) inside its own minimum interval. */
   refreshEventContent(eventId: string): Promise<ContentResult>;
+  /** The event's published schedule (six cached tables, read together). */
+  schedule(eventId: string): Promise<LiveSchedule>;
+  /** The refresh button for the schedule: each table is refused (no request) inside its own minimum interval. */
+  refreshSchedule(eventId: string): Promise<ScheduleResult>;
   /** The event's label overrides: the best available, empty when there are none or they cannot be read. */
   eventLabels(eventId: string): Promise<LabelRow[]>;
 }
@@ -117,7 +170,19 @@ export const CACHED_READS = new InjectionToken<CachedReads>('CACHED_READS', {
       const r = await content().listContent(eventId);
       return r.ok ? { ...none(false), data: r.value, lastRefreshedAt: Date.now() } : none(!network.isOnline(), r.labelKey);
     };
+    const schedules = () => injector.get(SCHEDULE_REPOSITORY) as Pick<ScheduleRepository, 'listSchedule'>;
+    const scheduleResult = async (eventId: string): Promise<ScheduleResult> => {
+      const none = (offline: boolean, error: ScheduleResult['error'] = null): ScheduleResult => ({ data: EMPTY_SCHEDULE, refreshing: false, lastRefreshedAt: null, error, offline, nextRefreshAllowedAt: null });
+      if (!network.isOnline()) return none(true);
+      const r = await schedules().listSchedule(eventId);
+      return r.ok ? { ...none(false), data: r.value, lastRefreshedAt: Date.now() } : none(!network.isOnline(), r.labelKey);
+    };
     return {
+      schedule: async (eventId) => {
+        const value = await scheduleResult(eventId);
+        return { get: () => value, subscribe: () => () => undefined, done: () => Promise.resolve(value) };
+      },
+      refreshSchedule: scheduleResult,
       eventContent: async (eventId) => {
         const value = await contentResult(eventId);
         return { get: () => value, subscribe: () => () => undefined, done: () => Promise.resolve(value) };

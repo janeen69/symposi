@@ -45,7 +45,7 @@ describe('manage event shell page', () => {
     store.resolution.set(found('a', 'A', null));
     fixture.detectChanges();
     const ids = Array.from(host.querySelectorAll('[data-testid^="menu-"]')).map((e) => e.getAttribute('data-testid')).filter((id) => id !== 'menu-toggle');
-    expect(ids).toEqual(['menu-overview', 'menu-pages', 'menu-faq', 'menu-venues', 'menu-wording', 'menu-events', 'menu-sign-out']);
+    expect(ids).toEqual(['menu-overview', 'menu-pages', 'menu-faq', 'menu-venues', 'menu-sessions', 'menu-speakers', 'menu-lists', 'menu-wording', 'menu-events', 'menu-sign-out']);
     expect(host.querySelector('[data-testid="menu-overview"]')?.getAttribute('aria-current')).toBe('page');
     expect(host.querySelector('[data-testid="menu-pages"]')?.getAttribute('aria-current')).toBeNull();
     expect(host.querySelector('router-outlet')).not.toBeNull();

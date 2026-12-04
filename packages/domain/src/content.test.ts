@@ -129,7 +129,7 @@ test('the event home labels take the parameters the home screen supplies', () =>
 });
 
 test('every validation reason has a content.error key, so the repository can never yield an unregistered key', () => {
-  for (const reason of ['empty', 'too_long', 'control_chars', 'line_breaks', 'bad_slug', 'generic', 'not_allowed', 'duplicate']) {
+  for (const reason of ['empty', 'too_long', 'control_chars', 'line_breaks', 'bad_slug', 'bad_time', 'generic', 'not_allowed', 'duplicate']) {
     assert.ok(isLabelKey(`content.error.${reason}`), `content.error.${reason}`);
   }
 });

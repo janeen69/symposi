@@ -30,6 +30,14 @@ export const TABLES = {
   faqEntries: { scope: 'event', staleMs: 30 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
   venues: { scope: 'event', staleMs: 30 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
   infoPages: { scope: 'event', staleMs: 30 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  // An event's schedule. Six tables mirroring the database, refreshed together by the screens. A schedule
+  // changes more often than static content (a room moves on the day), so it is trusted for less time.
+  tracks: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  rooms: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  sessionTypes: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  speakers: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  sessions: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  sessionSpeakers: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
 } as const satisfies Record<string, TableConfig>;
 
 export type TableName = keyof typeof TABLES;

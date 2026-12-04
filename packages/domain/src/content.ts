@@ -61,7 +61,7 @@ export function validateSlug(value: string): TextValidation {
   return SLUG_PATTERN.test(value) && charLength(value) <= CONTENT_LIMITS.slug ? { ok: true } : { ok: false, reason: 'bad_slug' };
 }
 
-type FieldRule = { kind: 'line' | 'text' | 'markdown' | 'slug'; max: number; optional?: boolean };
+export type FieldRule = { kind: 'line' | 'text' | 'markdown' | 'slug'; max: number; optional?: boolean };
 
 /** The checked fields of each content kind (camelCase, as the repository receives them). */
 export const CONTENT_FIELDS: Record<ContentKind, Record<string, FieldRule>> = {
@@ -90,7 +90,12 @@ export type ContentFieldValidation = { ok: true } | { ok: false; field: string; 
  * `null` is allowed for optional fields only. Unknown fields are ignored.
  */
 export function validateContentFields(kind: ContentKind, fields: Record<string, unknown>, options: { partial?: boolean } = {}): ContentFieldValidation {
-  for (const [field, rule] of Object.entries(CONTENT_FIELDS[kind])) {
+  return validateFieldRules(CONTENT_FIELDS[kind], fields, options);
+}
+
+/** Checks `fields` against a table of rules; the shared core of the content and schedule validators. */
+export function validateFieldRules(rules: Record<string, FieldRule>, fields: Record<string, unknown>, options: { partial?: boolean } = {}): ContentFieldValidation {
+  for (const [field, rule] of Object.entries(rules)) {
     const value = fields[field];
     if (value === undefined) {
       if (!options.partial && !rule.optional) return { ok: false, field, reason: 'empty' };

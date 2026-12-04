@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { check, pgTable, text, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 import { CONTENT_LIMITS } from '@symposi/domain';
 import { contentColumns, contentConstraints, contentPolicies, maxChars, notBlank } from './content-policies';
 
@@ -15,6 +15,8 @@ export const venues = pgTable(
   },
   (t) => [
     ...contentConstraints('venues', t),
+    // Target of the composite foreign key from rooms.
+    unique('venues_event_id_id_key').on(t.eventId, t.id),
     uniqueIndex('venues_event_name_key').on(t.eventId, sql`lower(btrim(${t.name}, ' ' || chr(9) || chr(10) || chr(13)))`),
     check('venues_name_check', sql`${notBlank(t.name)} and ${maxChars(t.name, CONTENT_LIMITS.venueName)}`),
     check('venues_address_check', sql`${t.address} is null or (${notBlank(t.address)} and ${maxChars(t.address, CONTENT_LIMITS.venueAddress)})`),

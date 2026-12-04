@@ -148,6 +148,20 @@
       "when": 1796310493563,
       "tag": "0020_event_content_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796396566653,
+      "tag": "0021_schedule_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796396574014,
+      "tag": "0022_schedule_links_triggers",
+      "breakpoints": true
     }
   ]
 }

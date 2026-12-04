@@ -265,7 +265,7 @@ describe('event home', () => {
     expect(q('[data-testid="event-title"]')?.textContent).toBe('Spring Summit');
     expect(q('[data-testid="home-intro"]')?.textContent).toBe('Welcome to Spring Summit.');
     expect(q('[data-testid="home-dates"]')?.textContent).toContain('(Europe/London)');
-    expect(all('[data-testid^="home-link-"]').map((l) => l.getAttribute('data-testid'))).toEqual(['home-link-info', 'home-link-faq', 'home-link-venues']);
+    expect(all('[data-testid^="home-link-"]').map((l) => l.getAttribute('data-testid'))).toEqual(['home-link-schedule', 'home-link-info', 'home-link-faq', 'home-link-venues']);
   });
 
   it('uses the organiser’s wording for the intro', async () => {
@@ -299,7 +299,7 @@ describe('formatEventDates', () => {
 });
 
 describe('active area', () => {
-  it.each([['/e/spring', 'home'], ['/e/spring/faq', 'faq'], ['/e/spring/pages', 'info'], ['/e/spring/pages/about?org=o', 'info'], ['/e/spring/venues#x', 'venues'], ['/e/spring/other', 'home']])('%s is %s', (url, id) => {
+  it.each([['/e/spring', 'home'], ['/e/spring/faq', 'faq'], ['/e/spring/schedule', 'schedule'], ['/e/spring/schedule/s1?org=o', 'schedule'], ['/e/spring/pages', 'info'], ['/e/spring/pages/about?org=o', 'info'], ['/e/spring/venues#x', 'venues'], ['/e/spring/other', 'home']])('%s is %s', (url, id) => {
     expect(activeAreaId(url)).toBe(id);
   });
 });

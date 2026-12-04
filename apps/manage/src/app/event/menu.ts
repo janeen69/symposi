@@ -1,5 +1,5 @@
 import { addIcons } from 'ionicons';
-import { albumsOutline, documentTextOutline, helpCircleOutline, locationOutline, logOutOutline, speedometerOutline, textOutline } from 'ionicons/icons';
+import { albumsOutline, calendarOutline, documentTextOutline, helpCircleOutline, listOutline, locationOutline, logOutOutline, peopleOutline, speedometerOutline, textOutline } from 'ionicons/icons';
 import type { MenuEntry } from '@symposi/ui';
 
 // Register only the icons the menu uses: they are bundled, and none is fetched from the network.
@@ -9,6 +9,9 @@ addIcons({
   'help-circle-outline': helpCircleOutline,
   'location-outline': locationOutline,
   'text-outline': textOutline,
+  'calendar-outline': calendarOutline,
+  'people-outline': peopleOutline,
+  'list-outline': listOutline,
   'albums-outline': albumsOutline,
   'log-out-outline': logOutOutline,
 });
@@ -19,6 +22,9 @@ export const MANAGE_MENU: readonly MenuEntry[] = [
   { id: 'pages', labelKey: 'manage.nav.pages', icon: 'document-text-outline', path: 'pages' },
   { id: 'faq', labelKey: 'manage.nav.faq', icon: 'help-circle-outline', path: 'faq' },
   { id: 'venues', labelKey: 'manage.nav.venues', icon: 'location-outline', path: 'venues' },
+  { id: 'sessions', labelKey: 'manage.nav.sessions', icon: 'calendar-outline', path: 'sessions' },
+  { id: 'speakers', labelKey: 'manage.nav.speakers', icon: 'people-outline', path: 'speakers' },
+  { id: 'lists', labelKey: 'manage.nav.lists', icon: 'list-outline', path: 'lists' },
   { id: 'wording', labelKey: 'manage.nav.wording', icon: 'text-outline', path: 'wording' },
   { id: 'events', labelKey: 'shell.events.title', icon: 'albums-outline', action: 'showEvents' },
   { id: 'sign-out', labelKey: 'shell.signout', icon: 'log-out-outline', action: 'signOut' },

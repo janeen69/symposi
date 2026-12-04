@@ -231,6 +231,142 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"rooms": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"name": string,"organisation_id": string,"sort_order": number,"updated_at": string,"updated_by": string | null,"venue_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"name": string,"organisation_id": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null,"venue_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"organisation_id"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null,"venue_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rooms_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "rooms_venue_fk"
+      columns: ["event_id","venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
+                },"session_speakers": {
+                  Row: {
+                    "created_at": string,"event_id": string,"organisation_id": string,"session_id": string,"sort_order": number,"speaker_id": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"organisation_id": string,"session_id": string,"sort_order"?: number,"speaker_id": string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"organisation_id"?: string,"session_id"?: string,"sort_order"?: number,"speaker_id"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_speakers_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "session_speakers_session_fk"
+      columns: ["event_id","session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["event_id","id"]
+    },{
+      foreignKeyName: "session_speakers_speaker_fk"
+      columns: ["event_id","speaker_id"]
+isOneToOne: false
+      referencedRelation: "speakers"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
+                },"session_types": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"name": string,"organisation_id": string,"sort_order": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"name": string,"organisation_id": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"organisation_id"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_types_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    }
+                  ]
+                },"sessions": {
+                  Row: {
+                    "abstract_md": string | null,"created_at": string,"end_at": string,"event_id": string,"id": string,"is_published": boolean,"organisation_id": string,"room_id": string | null,"session_type_id": string | null,"sort_order": number,"start_at": string,"title": string,"track_id": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abstract_md"?: string | null,"created_at"?: string,"end_at": string,"event_id": string,"id"?: string,"is_published"?: boolean,"organisation_id": string,"room_id"?: string | null,"session_type_id"?: string | null,"sort_order"?: number,"start_at": string,"title": string,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "abstract_md"?: string | null,"created_at"?: string,"end_at"?: string,"event_id"?: string,"id"?: string,"is_published"?: boolean,"organisation_id"?: string,"room_id"?: string | null,"session_type_id"?: string | null,"sort_order"?: number,"start_at"?: string,"title"?: string,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sessions_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "sessions_room_fk"
+      columns: ["event_id","room_id"]
+isOneToOne: false
+      referencedRelation: "rooms"
+      referencedColumns: ["event_id","id"]
+    },{
+      foreignKeyName: "sessions_session_type_fk"
+      columns: ["event_id","session_type_id"]
+isOneToOne: false
+      referencedRelation: "session_types"
+      referencedColumns: ["event_id","id"]
+    },{
+      foreignKeyName: "sessions_track_fk"
+      columns: ["event_id","track_id"]
+isOneToOne: false
+      referencedRelation: "tracks"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
+                },"speakers": {
+                  Row: {
+                    "bio_md": string | null,"company": string | null,"created_at": string,"event_id": string,"id": string,"is_published": boolean,"job_title": string | null,"name": string,"organisation_id": string,"sort_order": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bio_md"?: string | null,"company"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"is_published"?: boolean,"job_title"?: string | null,"name": string,"organisation_id": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "bio_md"?: string | null,"company"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"is_published"?: boolean,"job_title"?: string | null,"name"?: string,"organisation_id"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "speakers_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    }
+                  ]
                 },"sponsor_memberships": {
                   Row: {
                     "created_at": string,"event_id": string,"id": string,"organisation_id": string,"role": string,"sponsor_id": string,"user_id": string
@@ -283,6 +419,26 @@ isOneToOne: false
       referencedColumns: ["organisation_id","id"]
     }
                   ]
+                },"tracks": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"name": string,"organisation_id": string,"sort_order": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"name": string,"organisation_id": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"name"?: string,"organisation_id"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tracks_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    }
+                  ]
                 },"user_emails": {
                   Row: {
                     "created_at": string,"email": string,"id": string,"user_id": string,"verified_at": string | null
@@ -323,7 +479,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "set_session_speakers":
+{ Args: { "p_session_id": string,"p_speaker_ids": (string)[] }; Returns: number
+                           }
           }
           Enums: {
             [_ in never]: never

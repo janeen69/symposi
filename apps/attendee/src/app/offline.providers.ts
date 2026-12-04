@@ -1,6 +1,6 @@
 import { EnvironmentProviders, Injector, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
-import { CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SessionStore, combineContent, mergeContent, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
-import type { EventSummary, FaqEntry, FaqGroup, InfoPage, Venue } from '@symposi/data-access';
+import { CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SCHEDULE_REPOSITORY, SessionStore, combineContent, combineSchedule, mergeContent, mergeSchedule, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
+import type { EventSummary, FaqEntry, FaqGroup, InfoPage, Room, Session, SessionSpeaker, SessionType, Speaker, Track, Venue } from '@symposi/data-access';
 import type { EventStatus } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import type { CachedReader, CacheStore, Clock, FetchResult } from '@symposi/offline';
@@ -73,6 +73,7 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
   const events = () => injector.get(EVENTS_REPOSITORY);
   const labels = () => injector.get(LABELS_REPOSITORY);
   const content = () => injector.get(CONTENT_REPOSITORY);
+  const schedule = () => injector.get(SCHEDULE_REPOSITORY);
   const network = injector.get(NETWORK);
   const session = () => injector.get(SessionStore);
   const userId = () => session().userId() ?? '';
@@ -89,7 +90,45 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
     infoPages: () => content().listInfoPages(id),
   });
 
+  // The six schedule tables, read and refreshed together for one event.
+  const scheduleFetchers = (id: string) => ({
+    tracks: () => schedule().listTracks(id),
+    rooms: () => schedule().listRooms(id),
+    sessionTypes: () => schedule().listSessionTypes(id),
+    speakers: () => schedule().listSpeakers(id),
+    sessions: () => schedule().listSessions(id),
+    sessionSpeakers: () => schedule().listSessionSpeakers(id),
+  });
+
   return {
+    async schedule(eventId) {
+      const reader = await loadReader();
+      const f = scheduleFetchers(eventId);
+      const [tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers] = await Promise.all([
+        reader.read<Track>('tracks', eventId, f.tracks),
+        reader.read<Room>('rooms', eventId, f.rooms),
+        reader.read<SessionType>('sessionTypes', eventId, f.sessionTypes),
+        reader.read<Speaker>('speakers', eventId, f.speakers),
+        reader.read<Session>('sessions', eventId, f.sessions),
+        reader.read<SessionSpeaker>('sessionSpeakers', eventId, f.sessionSpeakers),
+      ]);
+      return combineSchedule({ tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers });
+    },
+
+    async refreshSchedule(eventId) {
+      const reader = await loadReader();
+      const f = scheduleFetchers(eventId);
+      const [tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers] = await Promise.all([
+        reader.refresh<Track>('tracks', eventId, f.tracks),
+        reader.refresh<Room>('rooms', eventId, f.rooms),
+        reader.refresh<SessionType>('sessionTypes', eventId, f.sessionTypes),
+        reader.refresh<Speaker>('speakers', eventId, f.speakers),
+        reader.refresh<Session>('sessions', eventId, f.sessions),
+        reader.refresh<SessionSpeaker>('sessionSpeakers', eventId, f.sessionSpeakers),
+      ]);
+      return mergeSchedule({ tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers });
+    },
+
     async eventContent(eventId) {
       const reader = await loadReader();
       const f = contentFetchers(eventId);

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   AUTH_LABELS, LABEL_DEFAULTS, LABEL_KEY_MAX_LENGTH, LABEL_KEY_PATTERN, LABEL_KEYS, LABEL_VALUE_MAX_LENGTH,
-  ATTENDEE_LABEL_KEYS, LABELS_ERROR_LABELS, MANAGE_LABELS, isLabelKey, isOrganiserLabelKey, labelParams, paramsOf, registryIssues, validateLabelOverride,
+  ATTENDEE_LABEL_KEYS, LABELS_ERROR_LABELS, MANAGE_LABELS, SCHEDULE_LABELS, isLabelKey, isOrganiserLabelKey, labelParams, paramsOf, registryIssues, validateLabelOverride,
 } from './index';
 
 // ------------------------------------------------------------------------- registry
@@ -157,4 +157,21 @@ test('the Wording list leaves out the organiser’s own keys and keeps the atten
 test('a key with a manage segment is never offered for rewording, however it is named', () => {
   assert.ok(ATTENDEE_LABEL_KEYS.every((k) => !k.split('.').includes('manage')));
   assert.ok(ATTENDEE_LABEL_KEYS.length > 0 && ATTENDEE_LABEL_KEYS.length < LABEL_KEYS.length);
+});
+
+test('the schedule labels are attendee-facing; the organiser schedule labels are not offered for rewording', () => {
+  for (const k of Object.keys(SCHEDULE_LABELS)) {
+    assert.ok(isLabelKey(k), k);
+    assert.equal(isOrganiserLabelKey(k), false, k);
+    assert.ok(ATTENDEE_LABEL_KEYS.includes(k as never), k);
+  }
+  for (const k of ['manage.nav.sessions', 'manage.nav.speakers', 'manage.nav.lists', 'manage.sessions.title', 'manage.speakers.delete_body', 'manage.lists.delete_body', 'content.error.bad_time']) {
+    assert.ok(isLabelKey(k), k);
+    assert.ok(!ATTENDEE_LABEL_KEYS.includes(k as never), k);
+  }
+  assert.deepEqual(labelParams('schedule.time_zone'), ['timezone']);
+  assert.deepEqual(labelParams('schedule.session.time'), ['start', 'end']);
+  assert.deepEqual(labelParams('manage.speakers.delete_body'), ['count']);
+  assert.deepEqual(labelParams('manage.lists.delete_body'), ['count']);
+  assert.deepEqual(labelParams('manage.sessions.time_zone'), ['timezone']);
 });
