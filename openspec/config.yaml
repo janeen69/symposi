@@ -91,8 +91,11 @@ context: |
   - Offline writes go through an ordered outbox; replay on reconnect.
   - IDs generated on device (crypto.randomUUID()); server writes are idempotent upserts.
   - Clear local data on sign-out and on revoked membership.
-  - Each table has a stale time defined, after which the data is considered outdated and should be refreshed from the server.
-  - Each record has a last modified timestamp, indicating when it was last updated locally or on the server. This can be used, in conjunction with the stale time, to determine the records to pull from the server.
+  - Each cached table has an entry in the packages/offline registry: stale time, minimum refresh interval (default 30 s, counts failed attempts, applies to automatic and manual refreshes) and whether it offers a refresh button. A table not in the registry cannot be cached.
+  - Reads are cache-first: stored rows come back at once with a refreshing flag, and the server is asked only when the table is stale. Timing uses the device clock only.
+  - A refresh replaces a table's rows for its scope wholesale (one event, or one person's event list). There is no delta sync: hard deletes and unpublishing leave nothing to pull, so delta would need tombstones (a schema change) first.
+  - An event's cached data is removed when a successful refresh of the person's event list no longer contains it. Sign-out empties the whole cache, and a different user empties it before their first read.
+  - Dexie is attendee-only and loaded as a lazy chunk; manage must never bundle it (check:bundles enforces this). Tests that move time use the Playwright page clock.
   - The attendee app should minimise data usage and only fetch what is necessary for the current event and user context.
 
   # Non-negotiable design rules (apply to every change):
@@ -140,8 +143,10 @@ context: |
   home, inbox, alert); Sponsor; Sponsor tier (orderable); Team Lead, Marketing Lead,
   Booth Staff; Lead (scanned attendee, with notes and rating); Label override.
 
+  # Decisions made
+  - Event URLs: path-based, /e/{slug}, one origin per app (decided in add-app-shell-and-sign-in). events.slug is unique per organisation only, so ?org= disambiguates and /choose-event lists clashes. Subdomains stay possible behind the EventLocator.
+
   # Open decisions (flag in proposals that touch them)
-  - Event URLs: path-based (/e/{slug}) or subdomain per event (Vercel supports wildcards).
   - Booth staff eligibility: verified email domain, organiser-attached, or invite.
   - Feedback form: fixed (rating + comment) or organiser-configured.
 
