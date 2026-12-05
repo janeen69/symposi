@@ -23,7 +23,8 @@ insert into public.polls (id, organisation_id, event_id, question, allow_vote_ch
   ('00000000-0000-0000-0000-0000000f0010', tests.org_id('a'), tests.event_id('a2'), 'V10', false, 'always', null, null),
   ('00000000-0000-0000-0000-0000000f0011', tests.org_id('b'), tests.event_id('b1'), 'V11', false, 'always', null, null);
 insert into public.poll_options (organisation_id, event_id, poll_id, label, sort_order)
-  select p.organisation_id, p.event_id, p.id, o.label, o.n from public.polls p cross join (values ('A', 0), ('B', 1), ('C', 2)) as o(label, n);
+  select p.organisation_id, p.event_id, p.id, o.label, o.n from public.polls p cross join (values ('A', 0), ('B', 1), ('C', 2)) as o(label, n)
+  where p.organisation_id in (tests.org_id('a'), tests.org_id('b')); -- only the polls made here, not the seed's
 update public.polls set status = 'published' where id::text ~ 'f000[1-7]$|f001[01]$';
 update public.polls set status = 'ended' where id = '00000000-0000-0000-0000-0000000f0007';
 update public.polls set status = 'archived' where id = '00000000-0000-0000-0000-0000000f0009';

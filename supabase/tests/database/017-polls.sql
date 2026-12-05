@@ -23,7 +23,8 @@ insert into public.polls (id, organisation_id, event_id, question) values
   ('00000000-0000-0000-0000-00000000a006', tests.org_id('b'), tests.event_id('b1'), 'Other organisation poll');
 insert into public.poll_options (organisation_id, event_id, poll_id, label, sort_order)
   select p.organisation_id, p.event_id, p.id, o.label, o.n
-  from public.polls p cross join (values ('A', 0), ('B', 1), ('C', 2)) as o(label, n);
+  from public.polls p cross join (values ('A', 0), ('B', 1), ('C', 2)) as o(label, n)
+  where p.organisation_id in (tests.org_id('a'), tests.org_id('b')); -- only the polls made here, not the seed's
 update public.polls set status = 'published' where id in ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a005', '00000000-0000-0000-0000-00000000a006');
 update public.polls set status = 'archived' where id = '00000000-0000-0000-0000-00000000a003';
 update public.polls set status = 'ended' where id = '00000000-0000-0000-0000-00000000a004';
