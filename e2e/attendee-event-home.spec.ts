@@ -137,7 +137,7 @@ test('the menu fits a 360px phone, closes on choosing, and ends with switch even
 
     await openMenu(page);
     const ids = await page.locator('ion-menu.show-menu ion-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-    expect(ids).toEqual(['menu-home', 'menu-schedule', 'menu-info', 'menu-faq', 'menu-venues', 'switch-event', 'sign-out']);
+    expect(ids).toEqual(['menu-home', 'menu-schedule', 'menu-polls', 'menu-info', 'menu-faq', 'menu-venues', 'switch-event', 'sign-out']);
     expect(await page.locator('ion-menu.show-menu').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(page.locator('ion-menu.show-menu ion-item[aria-current="page"]')).toHaveAttribute('data-testid', 'menu-home');
 

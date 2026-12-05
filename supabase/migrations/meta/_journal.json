@@ -190,6 +190,20 @@
       "when": 1796456624365,
       "tag": "0026_session_feedback_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796461477921,
+      "tag": "0027_polls",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796461484950,
+      "tag": "0028_polls_rules",
+      "breakpoints": true
     }
   ]
 }

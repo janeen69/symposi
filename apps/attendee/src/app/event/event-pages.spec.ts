@@ -265,7 +265,7 @@ describe('event home', () => {
     expect(q('[data-testid="event-title"]')?.textContent).toBe('Spring Summit');
     expect(q('[data-testid="home-intro"]')?.textContent).toBe('Welcome to Spring Summit.');
     expect(q('[data-testid="home-dates"]')?.textContent).toContain('(Europe/London)');
-    expect(all('[data-testid^="home-link-"]').map((l) => l.getAttribute('data-testid'))).toEqual(['home-link-schedule', 'home-link-info', 'home-link-faq', 'home-link-venues']);
+    expect(all('[data-testid^="home-link-"]').map((l) => l.getAttribute('data-testid'))).toEqual(['home-link-schedule', 'home-link-polls', 'home-link-info', 'home-link-faq', 'home-link-venues']);
   });
 
   it('uses the organiser’s wording for the intro', async () => {

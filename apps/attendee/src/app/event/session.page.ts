@@ -5,12 +5,13 @@ import { ActiveEventStore, DEFAULT_LABELS, MarkdownComponent, ScheduleStore } fr
 import { formatInZone } from '@symposi/domain';
 import { BookmarkButtonComponent } from './bookmark-button.component';
 import { SessionFeedbackComponent } from './session-feedback.component';
+import { SessionPollsComponent } from './session-polls.component';
 import { ScheduleGateComponent, ScheduleStatusComponent } from './schedule-status.component';
 
 /** One published session with its details and published speakers. Text is plain; abstract and biographies render from the Markdown tree. */
 @Component({
   selector: 'sym-session-page',
-  imports: [RouterLink, BookmarkButtonComponent, SessionFeedbackComponent, MarkdownComponent, ScheduleGateComponent, ScheduleStatusComponent],
+  imports: [RouterLink, BookmarkButtonComponent, SessionFeedbackComponent, SessionPollsComponent, MarkdownComponent, ScheduleGateComponent, ScheduleStatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sym-schedule-status />
@@ -37,6 +38,7 @@ import { ScheduleGateComponent, ScheduleStatusComponent } from './schedule-statu
               </section>
             }
           }
+          <sym-session-polls [sessionId]="s.id" />
           <sym-session-feedback [session]="s" />
         </article>
       } @else {

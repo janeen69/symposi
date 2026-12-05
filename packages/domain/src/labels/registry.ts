@@ -6,10 +6,11 @@ import { CONTENT_LABELS } from './content';
 import { FEEDBACK_LABELS } from './feedback';
 import { LABELS_ERROR_LABELS } from './labels';
 import { MANAGE_LABELS } from './manage';
+import { POLLS_LABELS } from './polls';
 import { SCHEDULE_LABELS } from './schedule';
 import { SHELL_LABELS } from './shell';
 
-export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS, ...CONTENT_LABELS, ...FEEDBACK_LABELS, ...MANAGE_LABELS, ...SCHEDULE_LABELS, ...SHELL_LABELS } as const;
+export const LABEL_DEFAULTS = { ...AUTH_LABELS, ...LABELS_ERROR_LABELS, ...CONTENT_LABELS, ...FEEDBACK_LABELS, ...MANAGE_LABELS, ...POLLS_LABELS, ...SCHEDULE_LABELS, ...SHELL_LABELS } as const;
 export type LabelKey = keyof typeof LABEL_DEFAULTS;
 export const LABEL_KEYS = Object.keys(LABEL_DEFAULTS) as LabelKey[];
 

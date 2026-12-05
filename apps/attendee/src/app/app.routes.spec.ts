@@ -22,7 +22,7 @@ describe('attendee routes', () => {
 
   it('an event has a home and lazy areas for pages, one page, the FAQ and venues, and unknown areas go home', () => {
     const children = route('e/:slug')?.children ?? [];
-    expect(children.map((c) => c.path)).toEqual(['', 'schedule', 'schedule/:sessionId', 'pages', 'pages/:pageSlug', 'faq', 'venues', '**']);
+    expect(children.map((c) => c.path)).toEqual(['', 'schedule', 'schedule/:sessionId', 'polls', 'polls/:pollId', 'pages', 'pages/:pageSlug', 'faq', 'venues', '**']);
     for (const c of children.slice(0, 7)) expect(c.loadComponent, c.path).toBeTypeOf('function');
     expect(children.at(-1)?.redirectTo).toBe('');
   });

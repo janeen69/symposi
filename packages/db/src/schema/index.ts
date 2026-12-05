@@ -17,3 +17,4 @@ export * from './info-pages';
 export * from './schedule';
 export * from './bookmarks';
 export * from './session-feedback';
+export * from './polls';

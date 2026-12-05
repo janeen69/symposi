@@ -31,3 +31,4 @@ export * from './schedule';
 export * from './time';
 export * from './labels/schedule';
 export * from './feedback';
+export * from './polls';

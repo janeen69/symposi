@@ -6,3 +6,4 @@ export * from './events-repository';
 export * from './schedule-repository';
 export * from './bookmarks-repository';
 export * from './feedback-repository';
+export * from './polls-repository';

@@ -156,6 +156,12 @@ context: |
   - Both apps' initial bundles are about 1.04 MB, over the 1 MB warning; the schedule screens are lazy chunks. The offline reader counts an interrupted first fetch as an attempt, so a reload mid-fetch shows loading for up to 30 seconds (existing behaviour, not changed).
   - The Wording screen lists attendee-facing label keys only: keys with a `manage` segment and the content.error.* / labels.error.* save errors are organiser text and are not reworded per event.
 
+  # Polls (add-event-polls)
+  - Votes are online-only: sent straight to `cast_poll_vote`, never queued. With no connection the UI says so (`polls.needs_connection`).
+  - The device caches polls, answers and the person's own votes (read-only offline). An accepted vote is written to the cache with `applyRows` (write-through). Totals are never cached.
+  - The server enforces the results rule in `poll_results` (counts only, never who voted). Organisers at AAL2 always see totals; nobody sees individual votes.
+  - A poll moves between draft, published, ended and archived in any direction. Answers are frozen from the first publish (wording can be corrected). Votes are kept when a poll goes to draft or archived and deleted with the poll, event or account. There is no vote history table.
+
   # Open decisions (flag in proposals that touch them)
   - Booth staff eligibility: verified email domain, organiser-attached, or invite.
 

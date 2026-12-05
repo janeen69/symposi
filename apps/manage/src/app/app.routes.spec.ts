@@ -26,7 +26,7 @@ describe('manage routes', () => {
 
   it('an event’s areas are lazy children of the guarded, resolved event route', () => {
     const children = route('e/:slug')?.children ?? [];
-    expect(children.map((c) => c.path)).toEqual(['', 'pages', 'pages/new', 'pages/:id', 'faq', 'venues', 'sessions', 'sessions/new', 'sessions/:id', 'speakers', 'lists', 'feedback', 'feedback/:sessionId', 'wording', '**']);
+    expect(children.map((c) => c.path)).toEqual(['', 'pages', 'pages/new', 'pages/:id', 'faq', 'venues', 'sessions', 'sessions/new', 'sessions/:id', 'speakers', 'lists', 'polls', 'polls/new', 'polls/:id', 'feedback', 'feedback/:sessionId', 'wording', '**']);
     for (const c of children.filter((c) => c.path !== '**')) expect(c.loadComponent, String(c.path)).toBeTypeOf('function');
     expect(children.at(-1)?.redirectTo).toBe('');
     for (const c of children) expect(c.canActivate, String(c.path)).toBeUndefined(); // the parent's guard covers them

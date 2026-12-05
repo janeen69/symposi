@@ -18,3 +18,5 @@ export * from './lib/schedule-editor';
 export * from './lib/schedule-store';
 export * from './lib/bookmarks';
 export * from './lib/feedback';
+export * from './lib/polls';
+export * from './lib/poll-editor';

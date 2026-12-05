@@ -1,6 +1,6 @@
 import { EnvironmentProviders, Injector, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
-import { BOOKMARKS_REPOSITORY, BOOKMARK_WRITES, CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, FEEDBACK_REPOSITORY, FEEDBACK_WRITES, LABELS_REPOSITORY, NETWORK, SCHEDULE_REPOSITORY, SessionStore, combineContent, combineSchedule, mergeContent, mergeSchedule, type BookmarkWrites, type FeedbackWrites, type PendingFeedback, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
-import type { Bookmark, BookmarksRepository, EventSummary, FaqEntry, FaqGroup, FeedbackInput, FeedbackRepository, InfoPage, Room, Session, SessionFeedback, SessionSpeaker, SessionType, Speaker, Track, Venue } from '@symposi/data-access';
+import { BOOKMARKS_REPOSITORY, BOOKMARK_WRITES, CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, FEEDBACK_REPOSITORY, FEEDBACK_WRITES, LABELS_REPOSITORY, NETWORK, POLLS_REPOSITORY, SCHEDULE_REPOSITORY, SessionStore, combineContent, combinePolls, combineSchedule, mergeContent, mergePolls, mergeSchedule, type BookmarkWrites, type FeedbackWrites, type PendingFeedback, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
+import type { Bookmark, BookmarksRepository, EventSummary, FaqEntry, FaqGroup, FeedbackInput, FeedbackRepository, InfoPage, Poll, PollOption, PollVote, Room, Session, SessionFeedback, SessionSpeaker, SessionType, Speaker, Track, Venue } from '@symposi/data-access';
 import type { EventStatus } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import type { CachedReader, CacheStore, Clock, FetchResult, Handler, Outbox } from '@symposi/offline';
@@ -216,7 +216,39 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
   const bookmarkFetcher = (id: string) => () => injector.get(BOOKMARKS_REPOSITORY).list(id);
   const feedbackFetcher = (id: string) => () => injector.get(FEEDBACK_REPOSITORY).listOwn(id);
 
+  const pollFetchers = (id: string) => ({
+    polls: () => injector.get(POLLS_REPOSITORY).list(id),
+    options: () => injector.get(POLLS_REPOSITORY).listOptions(id),
+    votes: () => injector.get(POLLS_REPOSITORY).listOwnVotes(id),
+  });
+
   return {
+    async polls(eventId) {
+      const reader = await loadReader();
+      const f = pollFetchers(eventId);
+      const [polls, options, votes] = await Promise.all([
+        reader.read<Poll>('polls', eventId, f.polls),
+        reader.read<PollOption>('pollOptions', eventId, f.options),
+        reader.read<PollVote>('pollVotes', eventId, f.votes),
+      ]);
+      return combinePolls({ polls, options, votes });
+    },
+
+    async refreshPolls(eventId) {
+      const reader = await loadReader();
+      const f = pollFetchers(eventId);
+      const [polls, options, votes] = await Promise.all([
+        reader.refresh<Poll>('polls', eventId, f.polls),
+        reader.refresh<PollOption>('pollOptions', eventId, f.options),
+        reader.refresh<PollVote>('pollVotes', eventId, f.votes),
+      ]);
+      return mergePolls({ polls, options, votes });
+    },
+
+    async recordPollVote(eventId, vote) {
+      await (await loadReader()).applyRows<PollVote>('pollVotes', eventId, { upsert: [vote] });
+    },
+
     async bookmarks(eventId) {
       return (await loadReader()).read<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId));
     },

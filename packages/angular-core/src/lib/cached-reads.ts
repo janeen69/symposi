@@ -1,9 +1,9 @@
 import { InjectionToken, Injector, inject } from '@angular/core';
-import type { Bookmark, BookmarksRepository, ContentRepository, EventContent, EventSummary, EventsRepository, FeedbackRepository, Schedule, ScheduleRepository, SessionFeedback } from '@symposi/data-access';
+import type { Bookmark, BookmarksRepository, ContentRepository, EventContent, EventPolls, EventSummary, EventsRepository, FeedbackRepository, PollVote, PollsRepository, Schedule, ScheduleRepository, SessionFeedback } from '@symposi/data-access';
 import type { CachedResult, EventStatus, Live } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import { NETWORK } from './network';
-import { BOOKMARKS_REPOSITORY, CONTENT_REPOSITORY, EVENTS_REPOSITORY, FEEDBACK_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY } from './symposi';
+import { BOOKMARKS_REPOSITORY, CONTENT_REPOSITORY, EVENTS_REPOSITORY, FEEDBACK_REPOSITORY, LABELS_REPOSITORY, POLLS_REPOSITORY, SCHEDULE_REPOSITORY } from './symposi';
 
 /**
  * An event's content as one result: the four tables together. Same flags as `CachedResult`:
@@ -103,6 +103,51 @@ export function combineSchedule(lives: ScheduleLives): LiveSchedule {
   };
 }
 
+/** An event's polls as one result: the polls, their answers and the person's own votes, with the same flags as `ContentResult`. */
+export type PollsResult = Omit<CachedResult<never>, 'data'> & { data: EventPolls };
+export interface LivePolls {
+  get(): PollsResult;
+  subscribe(listener: (value: PollsResult) => void): () => void;
+  done(): Promise<PollsResult>;
+}
+
+export const EMPTY_POLLS: EventPolls = { polls: [], options: [], votes: [] };
+
+type PollsKey = keyof EventPolls;
+type PollsResults = { [K in PollsKey]: CachedResult<EventPolls[K][number]> };
+type PollsLives = { [K in PollsKey]: Live<EventPolls[K][number]> };
+const POLLS_KEYS: PollsKey[] = ['polls', 'options', 'votes'];
+
+/** The three tables' results as one. */
+export function mergePolls(parts: PollsResults): PollsResult {
+  const all = POLLS_KEYS.map((k) => parts[k] as CachedResult<unknown>);
+  const allowed = all.map((r) => r.nextRefreshAllowedAt).filter((t): t is number => t !== null);
+  return {
+    data: { polls: parts.polls.data, options: parts.options.data, votes: parts.votes.data },
+    refreshing: all.some((r) => r.refreshing),
+    lastRefreshedAt: all.some((r) => r.lastRefreshedAt === null) ? null : Math.min(...all.map((r) => r.lastRefreshedAt as number)),
+    error: all.find((r) => r.error)?.error ?? null,
+    offline: all.some((r) => r.offline),
+    nextRefreshAllowedAt: allowed.length === all.length ? Math.min(...allowed) : null,
+  };
+}
+
+/** The three live tables as one live result. */
+export function combinePolls(lives: PollsLives): LivePolls {
+  const get = () => mergePolls({ polls: lives.polls.get(), options: lives.options.get(), votes: lives.votes.get() });
+  return {
+    get,
+    subscribe(listener) {
+      const off = POLLS_KEYS.map((k) => (lives[k] as Live<unknown>).subscribe(() => listener(get())));
+      return () => off.forEach((f) => f());
+    },
+    async done() {
+      await Promise.all(POLLS_KEYS.map((k) => (lives[k] as Live<unknown>).done()));
+      return get();
+    },
+  };
+}
+
 /** What a lookup by address found: the events, or why there is nothing to show. */
 export type EventsBySlug = { state: 'ok'; events: EventSummary[] } | { state: 'offline' } | { state: 'error' };
 
@@ -130,6 +175,12 @@ export interface CachedReads {
   bookmarks(eventId: string): Promise<Live<Bookmark>>;
   /** The person's own feedback on the event's sessions (one cached table, read with the schedule; the attendee app supplies the cache-backed one). */
   feedback(eventId: string): Promise<Live<SessionFeedback>>;
+  /** The event's polls, their answers and the person's own votes (three cached tables, read together; the attendee app supplies the cache-backed one). */
+  polls(eventId: string): Promise<LivePolls>;
+  /** The refresh button for polls: each table is refused (no request) inside its own minimum interval. */
+  refreshPolls(eventId: string): Promise<PollsResult>;
+  /** Writes a vote the server has accepted into the cache, with no request, so reopening the poll needs none. The default has no cache and does nothing. */
+  recordPollVote(eventId: string, vote: PollVote): Promise<void>;
   /** The event's label overrides: the best available, empty when there are none or they cannot be read. */
   eventLabels(eventId: string): Promise<LabelRow[]>;
 }
@@ -193,7 +244,20 @@ export const CACHED_READS = new InjectionToken<CachedReads>('CACHED_READS', {
       const r = await feedbackRepo().listOwn(eventId);
       return { data: r.ok ? r.value : [], refreshing: false, lastRefreshedAt: r.ok ? Date.now() : null, error: r.ok ? null : r.labelKey, offline: !r.ok && !network.isOnline(), nextRefreshAllowedAt: null };
     };
+    const pollRepo = () => injector.get(POLLS_REPOSITORY) as Pick<PollsRepository, 'listEventPolls'>;
+    const pollsResult = async (eventId: string): Promise<PollsResult> => {
+      const none = (offline: boolean, error: PollsResult['error'] = null): PollsResult => ({ data: EMPTY_POLLS, refreshing: false, lastRefreshedAt: null, error, offline, nextRefreshAllowedAt: null });
+      if (!network.isOnline()) return none(true);
+      const r = await pollRepo().listEventPolls(eventId);
+      return r.ok ? { ...none(false), data: r.value, lastRefreshedAt: Date.now() } : none(!network.isOnline(), r.labelKey);
+    };
     return {
+      polls: async (eventId) => {
+        const value = await pollsResult(eventId);
+        return { get: () => value, subscribe: () => () => undefined, done: () => Promise.resolve(value) };
+      },
+      refreshPolls: pollsResult,
+      recordPollVote: async () => undefined,
       bookmarks: async (eventId) => staticLive(await bookmarkResult(eventId)),
       feedback: async (eventId) => staticLive(await feedbackResult(eventId)),
       schedule: async (eventId) => {

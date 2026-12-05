@@ -42,6 +42,12 @@ export const TABLES = {
   bookmarks: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: false, mode: 'cache-first' },
   // The person's own feedback on the event's sessions (never anyone else's). Read and refreshed with the schedule.
   sessionFeedback: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: false, mode: 'cache-first' },
+  // An event's polls, for reading offline: the polls, their answers and the person's own votes, read and refreshed
+  // together. A poll opens, closes or changes state while nobody is looking, so they are trusted for one minute. Totals
+  // are never cached (the server decides who sees them and when). Votes are written online only, never queued.
+  polls: { scope: 'event', staleMs: MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  pollOptions: { scope: 'event', staleMs: MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
+  pollVotes: { scope: 'event', staleMs: MINUTE, minRefreshMs: 30_000, manualRefresh: false, mode: 'cache-first' },
 } as const satisfies Record<string, TableConfig>;
 
 export type TableName = keyof typeof TABLES;
