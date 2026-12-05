@@ -13,7 +13,16 @@ Prerequisites: Docker, and Node 24.21.0 (`nvm use`, from `.nvmrc`). Then `npm ci
    - Google sign-in needs real credentials in `supabase/.env` (see `packages/auth/CLAUDE.md`); the code sign-in works without them.
    - Dev builds also serve the run-up screens at `/dev/smoke` on either app.
 
-Demo event: `spring-summit` (id `00000000-0000-0000-0000-00000000d001`). The seed has unlinked memberships for `demo-attendee@example.test` (attendee) and `demo-organiser@example.test` (organiser; needs TOTP enrolment for AAL2 before it sees content).
+## Signing in quickly (local only)
+
+`npm run db:reset` creates two real demo accounts, `demo-attendee@example.test` and `demo-organiser@example.test`, with their memberships already linked. The organiser has a verified authenticator factor with a **fixed secret**, so MFA survives a reset.
+
+- `npm run dev:login organiser` (or `attendee`) requests the emailed code through Auth, reads it from Mailpit, verifies it and, for the organiser, answers the TOTP challenge. It prints a `localStorage.setItem(...)` line: paste it in the browser console of the app (http://localhost:4200 or :4201) and reload. Only the anon key is used, and it refuses any non-loopback URL.
+- To use a real authenticator app or the manage challenge screen, add the secret `JBSWY3DPEHPK3PXP` (6 digits, 30 s, SHA-1).
+- The secret is public and exists only in databases that ran `supabase/seed.sql`; it is never applied to hosted environments. Keep it in step with `DEV_TOTP_SECRET` in `scripts/dev-login-lib.mjs`.
+- Sign-in codes are limited to one a minute per address, so a second run within a minute reports the limit.
+
+Demo event: `spring-summit` (id `00000000-0000-0000-0000-00000000d001`). The seed has linked memberships for `demo-attendee@example.test` (attendee) and `demo-organiser@example.test` (organiser; AAL2 through the seeded factor above).
 
 ## What the scripts do
 

@@ -116,3 +116,32 @@ insert into public.event_memberships (organisation_id, event_id, email, roles)
 values
   ('00000000-0000-0000-0000-00000000d000', '00000000-0000-0000-0000-00000000d001', 'demo-attendee@example.test', array['attendee']),
   ('00000000-0000-0000-0000-00000000d000', '00000000-0000-0000-0000-00000000d001', 'demo-organiser@example.test', array['organiser_owner']);
+
+-- Local development sign-in (change add-dev-login-helper). These are real Auth accounts for the two demo
+-- addresses above, confirmed and with no password, so `npm run dev:login` and the apps' code sign-in work
+-- on a fresh `db:reset`. Inserting them fires the usual auth.users trigger, which creates the profile and
+-- the verified primary email and links the unlinked memberships above.
+-- The organiser also gets a VERIFIED authenticator factor with the FIXED secret below, so MFA survives a
+-- reset. The secret is public and valid only in a database that ran this seed; this file is never applied
+-- to hosted environments. Add it to an authenticator app (any 6-digit TOTP, SHA-1, 30 s) as
+-- JBSWY3DPEHPK3PXP. Keep it in step with DEV_TOTP_SECRET in scripts/dev-login.mjs.
+insert into auth.users (
+  instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+  created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change
+)
+values
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-00000000d0a1', 'authenticated', 'authenticated',
+   'demo-attendee@example.test', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-00000000d0a2', 'authenticated', 'authenticated',
+   'demo-organiser@example.test', now(), '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
+
+insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+values
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000d0a1', '00000000-0000-0000-0000-00000000d0a1',
+   '{"sub":"00000000-0000-0000-0000-00000000d0a1","email":"demo-attendee@example.test","email_verified":true}', 'email', now(), now(), now()),
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000d0a2', '00000000-0000-0000-0000-00000000d0a2',
+   '{"sub":"00000000-0000-0000-0000-00000000d0a2","email":"demo-organiser@example.test","email_verified":true}', 'email', now(), now(), now());
+
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+values ('00000000-0000-0000-0000-00000000d0f2', '00000000-0000-0000-0000-00000000d0a2', 'Dev authenticator', 'totp', 'verified',
+        'JBSWY3DPEHPK3PXP', now(), now());
