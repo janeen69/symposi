@@ -229,6 +229,90 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"poll_options": {
+                  Row: {
+                    "created_at": string,"event_id": string,"id": string,"label": string,"organisation_id": string,"poll_id": string,"sort_order": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"id"?: string,"label": string,"organisation_id": string,"poll_id": string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"id"?: string,"label"?: string,"organisation_id"?: string,"poll_id"?: string,"sort_order"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_options_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "poll_options_poll_fk"
+      columns: ["event_id","poll_id"]
+isOneToOne: false
+      referencedRelation: "polls"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
+                },"poll_votes": {
+                  Row: {
+                    "created_at": string,"event_id": string,"option_id": string,"organisation_id": string,"poll_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_id": string,"option_id": string,"organisation_id": string,"poll_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_id"?: string,"option_id"?: string,"organisation_id"?: string,"poll_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "poll_votes_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "poll_votes_option_fk"
+      columns: ["poll_id","option_id"]
+isOneToOne: false
+      referencedRelation: "poll_options"
+      referencedColumns: ["poll_id","id"]
+    },{
+      foreignKeyName: "poll_votes_poll_fk"
+      columns: ["event_id","poll_id"]
+isOneToOne: false
+      referencedRelation: "polls"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
+                },"polls": {
+                  Row: {
+                    "allow_vote_change": boolean,"created_at": string,"end_at": string | null,"event_id": string,"id": string,"organisation_id": string,"published_at": string | null,"question": string,"results_visibility": string,"session_id": string | null,"start_at": string | null,"status": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allow_vote_change"?: boolean,"created_at"?: string,"end_at"?: string | null,"event_id": string,"id"?: string,"organisation_id": string,"published_at"?: string | null,"question": string,"results_visibility"?: string,"session_id"?: string | null,"start_at"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "allow_vote_change"?: boolean,"created_at"?: string,"end_at"?: string | null,"event_id"?: string,"id"?: string,"organisation_id"?: string,"published_at"?: string | null,"question"?: string,"results_visibility"?: string,"session_id"?: string | null,"start_at"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "polls_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "polls_session_fk"
+      columns: ["event_id","session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
                 },"profile_private": {
                   Row: {
                     "preferences": NonNullable<Json>,"updated_at": string,"user_id": string
@@ -545,7 +629,28 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "regenerate_feedback_code":
+            "cast_poll_vote":
+{ Args: { "p_option": string,"p_poll": string }; Returns: {
+              "created_at": string,
+"event_id": string,
+"option_id": string,
+"organisation_id": string,
+"poll_id": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "poll_votes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"poll_results":
+{ Args: { "p_poll": string }; Returns: {
+              "option_id": string,"votes": number
+            }[]
+                           },
+"regenerate_feedback_code":
 { Args: { "p_session_id": string }; Returns: string
                            },
 "set_session_speakers":

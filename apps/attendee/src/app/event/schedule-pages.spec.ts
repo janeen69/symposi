@@ -27,7 +27,8 @@ function setup(initial: ScheduleResult, options: { sessionId?: string; timezone?
   const push = (v: ScheduleResult) => { current = v; listeners.forEach((l) => l(v)); };
   const rows = (options.bookmarked ?? []).map((id) => ({ id, organisationId: 'o', eventId: 'a', sessionId: id, createdAt: '2027-01-01T00:00:00Z' }));
   const bookmarkLive = { get: () => ({ data: rows }), subscribe: () => () => undefined, done: async () => ({ data: rows }) };
-  const reads = { schedule: vi.fn(async (_id: string) => live), refreshSchedule: vi.fn(async (_id: string) => current), bookmarks: vi.fn(async (_id: string) => bookmarkLive), feedback: vi.fn(async (_id: string) => ({ get: () => ({ data: [] }), subscribe: () => () => undefined, done: async () => ({ data: [] }) })) };
+  const noPolls = { data: { polls: [], options: [], votes: [] }, refreshing: false, lastRefreshedAt: 1, error: null, offline: false, nextRefreshAllowedAt: null };
+  const reads = { polls: vi.fn(async (_id: string) => ({ get: () => noPolls, subscribe: () => () => undefined, done: async () => noPolls })), schedule: vi.fn(async (_id: string) => live), refreshSchedule: vi.fn(async (_id: string) => current), bookmarks: vi.fn(async (_id: string) => bookmarkLive), feedback: vi.fn(async (_id: string) => ({ get: () => ({ data: [] }), subscribe: () => () => undefined, done: async () => ({ data: [] }) })) };
   let queue: { sessionId: string; bookmarked: boolean }[] = [];
   const listeners2 = new Set<() => void>();
   const writes: BookmarkWrites = {

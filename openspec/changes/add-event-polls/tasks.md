@@ -37,4 +37,4 @@
 ## 8. Wrap-up
 
 - [x] 8.1 Update `CLAUDE.md` "Where things live" (repository, store, cached tables, helpers) and `packages/offline/CLAUDE.md`, `packages/db/CLAUDE.md` (triggers, functions), and the decisions in `openspec/config.yaml` (online-only votes, own-vote write-through cache, totals only, results rule on the server); add the data-export and retention note for `poll_votes`. Verify: docs match the code.
-- [ ] 8.2 Run lint, unit, pgTAP, integration and Playwright tests, `npx nx run-many -t build lint test typecheck`, `npm run check:service-role`, `npm run check:bundles`; regenerate DB types (expect only the new tables and functions); run `openspec validate add-event-polls --strict`. Verify: all pass.
+- [x] 8.2 Run lint, unit, pgTAP, integration and Playwright tests, `npx nx run-many -t build lint test typecheck`, `npm run check:service-role`, `npm run check:bundles`; regenerate DB types (expect only the new tables and functions); run `openspec validate add-event-polls --strict`. Verify: all pass.
