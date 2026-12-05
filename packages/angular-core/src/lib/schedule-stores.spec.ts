@@ -9,8 +9,8 @@ import { ScheduleStore } from './schedule-store';
 import { SCHEDULE_REPOSITORY } from './symposi';
 
 const base = { organisationId: 'o', eventId: 'a', sortOrder: 0, createdAt: '2027-01-01T00:00:00Z', updatedAt: '2027-01-01T00:00:00Z' };
-const session = (id: string, title: string, startAt: string, over: object = {}) => ({ ...base, id, title, abstractMd: null, startAt, endAt: startAt, roomId: null, trackId: null, sessionTypeId: null, isPublished: true, ...over });
-const event = (id: string) => ({ id, organisationId: 'o', slug: id, name: id, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null });
+const session = (id: string, title: string, startAt: string, over: object = {}) => ({ ...base, id, title, abstractMd: null, startAt, endAt: startAt, roomId: null, trackId: null, sessionTypeId: null, feedbackCode: 'K7M2P', isPublished: true, ...over });
+const event = (id: string) => ({ id, organisationId: 'o', slug: id, name: id, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 const open = (store: ActiveEventStore, id: string) => store.resolution.set({ kind: 'found', event: event(id), labels: createEventLabelResolver(id, []) });
 const flush = async () => { for (let i = 0; i < 6; i++) { TestBed.tick(); await Promise.resolve(); } };
 const sched = (over: Partial<Schedule> = {}): Schedule => ({ ...EMPTY_SCHEDULE, ...over });

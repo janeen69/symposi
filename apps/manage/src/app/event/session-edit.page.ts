@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonButton } from '@ionic/angular';
-import { MarkdownComponent } from '@symposi/angular-core';
+import { FEEDBACK_REPOSITORY, MarkdownComponent } from '@symposi/angular-core';
 import { SCHEDULE_LIMITS, utcToZonedLocal, validateScheduleFields, zonedLocalToUtc, type LabelKey } from '@symposi/domain';
 import { characters, ConfirmDeleteComponent, MoveButtonsComponent, moved, problemKey } from './editor-bits';
 import { ScheduleGateComponent } from './status.component';
@@ -91,6 +91,18 @@ import { useScheduleEditor } from './common';
           <ion-button fill="outline" data-testid="back" (click)="back()">{{ labels().t('manage.common.back') }}</ion-button>
           @if (saved()) { <p data-testid="saved" role="status">{{ labels().t('manage.common.saved') }}</p> }
         </form>
+        @if (existing(); as row) {
+          <section data-testid="feedback-code-section">
+            <h3>{{ labels().t('feedback.manage.code_label') }}</h3>
+            <p><strong data-testid="feedback-code">{{ row.feedbackCode }}</strong></p>
+            <small>{{ labels().t('feedback.manage.code_help') }}</small>
+            @if (canEdit()) {
+              <ion-button size="small" fill="outline" data-testid="renew-code" [disabled]="renewing()" (click)="renewCode(row.id)">{{ labels().t('feedback.manage.code_renew') }}</ion-button>
+            }
+            @if (codeRenewed()) { <p data-testid="code-renewed" role="status">{{ labels().t('feedback.manage.code_renewed') }}</p> }
+            @if (codeError(); as key) { <p data-testid="code-error" role="alert">{{ labels().t(key) }}</p> }
+          </section>
+        }
         <h3>{{ labels().t('manage.common.preview') }}</h3>
         <article data-testid="preview"><sym-markdown [source]="abstract()" /></article>
       }
@@ -101,6 +113,7 @@ export class SessionEditPage {
   private readonly editor = useScheduleEditor();
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly feedback = inject(FEEDBACK_REPOSITORY);
   protected readonly store = this.editor.store;
   protected readonly labels = this.editor.labels;
   protected readonly canEdit = this.editor.canEdit;
@@ -119,6 +132,9 @@ export class SessionEditPage {
   protected readonly problems = signal<Record<string, LabelKey>>({});
   protected readonly saved = signal(false);
   protected readonly confirming = signal(false);
+  protected readonly renewing = signal(false);
+  protected readonly codeRenewed = signal(false);
+  protected readonly codeError = signal<LabelKey | null>(null);
   protected readonly count = computed(() => characters(this.labels(), this.abstract(), SCHEDULE_LIMITS.sessionAbstract));
   protected readonly available = computed(() => this.store.speakers().filter((s) => !this.speakerIds().includes(s.id)));
   private loaded = false;
@@ -190,6 +206,21 @@ export class SessionEditPage {
     // A new session goes back to the list, where the new row shows; an edited one stays, with a confirmation.
     if (!id) await this.back();
     else this.saved.set(true);
+  }
+
+  /** Replaces the session's feedback code with a newly generated one. The typed text of the form is left alone. */
+  protected async renewCode(sessionId: string): Promise<void> {
+    this.codeRenewed.set(false);
+    this.codeError.set(null);
+    this.renewing.set(true);
+    const res = await this.feedback.regenerateCode(sessionId);
+    this.renewing.set(false);
+    if (!res.ok) {
+      this.codeError.set(res.labelKey);
+      return;
+    }
+    await this.store.reload();
+    this.codeRenewed.set(true);
   }
 
   protected async remove(): Promise<void> {

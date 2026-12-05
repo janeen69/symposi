@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { EventsRepository } from './events-repository';
 
 type Reply = { data?: unknown; error?: { code?: string; message?: string } | null };
-type Call = { table: string; filters: [string, string, unknown][]; orders: string[]; columns?: string };
+type Call = { table: string; filters: [string, string, unknown][]; orders: string[]; columns?: string; update?: unknown };
 
 function fakeClient(handler: (call: Call) => Reply, userId: string | null = 'u1') {
   const calls: Call[] = [];
@@ -14,6 +14,7 @@ function fakeClient(handler: (call: Call) => Reply, userId: string | null = 'u1'
       const call: Call = { table, filters: [], orders: [] };
       const builder: Record<string, unknown> = {
         select(columns?: string) { call.columns = columns; return builder; },
+        update(payload: unknown) { call.update = payload; return builder; },
         eq(col: string, val: unknown) { call.filters.push(['eq', col, val]); return builder; },
         in(col: string, val: unknown) { call.filters.push(['in', col, val]); return builder; },
         order(col: string) { call.orders.push(col); return builder; },
@@ -30,7 +31,7 @@ function fakeClient(handler: (call: Call) => Reply, userId: string | null = 'u1'
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'e1', organisation_id: 'o1', slug: 'spring-summit', name: 'Spring Summit', status: 'live',
-  start_date: '2027-05-01', end_date: '2027-05-02', timezone: 'Europe/London', primary_colour: '#112233', accent_colour: null, ...over,
+  start_date: '2027-05-01', end_date: '2027-05-02', timezone: 'Europe/London', primary_colour: '#112233', accent_colour: null, feedback_window_hours: 24, ...over,
 });
 
 test('listMine maps rows to camelCase, without image paths, soonest first', async () => {
@@ -38,7 +39,7 @@ test('listMine maps rows to camelCase, without image paths, soonest first', asyn
   const res = await repo.listMine();
   assert.deepEqual(res, {
     ok: true,
-    value: [{ id: 'e1', organisationId: 'o1', slug: 'spring-summit', name: 'Spring Summit', status: 'live', startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'Europe/London', primaryColour: '#112233', accentColour: null }],
+    value: [{ id: 'e1', organisationId: 'o1', slug: 'spring-summit', name: 'Spring Summit', status: 'live', startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'Europe/London', primaryColour: '#112233', accentColour: null, feedbackWindowHours: 24 }],
   });
   assert.equal(calls[0].table, 'events');
   assert.ok(!calls[0].columns?.includes('logo_path') && !calls[0].columns?.includes('banner_path'));
@@ -105,4 +106,28 @@ test('listMyMemberships with no stored session is empty and asks nothing', async
   const { repo, calls } = fakeClient(() => ({ data: [], error: null }), null);
   assert.deepEqual(await repo.listMyMemberships(), { ok: true, value: [] });
   assert.equal(calls.length, 0);
+});
+
+test('setFeedbackWindow updates one event and returns the stored hours', async () => {
+  const { repo, calls } = fakeClient(() => ({ data: [{ feedback_window_hours: 48 }] }));
+  assert.deepEqual(await repo.setFeedbackWindow('e1', 48), { ok: true, value: { feedbackWindowHours: 48 } });
+  assert.deepEqual(calls[0].update, { feedback_window_hours: 48 });
+  assert.deepEqual(calls[0].filters, [['eq', 'id', 'e1']]);
+});
+
+test('setFeedbackWindow accepts the limits and makes no request for anything else', async () => {
+  const { repo, calls } = fakeClient(() => ({ data: [{ feedback_window_hours: 0 }] }));
+  assert.equal((await repo.setFeedbackWindow('e1', 0)).ok, true);
+  assert.equal((await repo.setFeedbackWindow('e1', 720)).ok, true);
+  const before = calls.length;
+  for (const bad of [-1, 721, 1.5, Number.NaN]) assert.deepEqual(await repo.setFeedbackWindow('e1', bad), { ok: false, labelKey: 'feedback.manage.window_invalid' });
+  assert.deepEqual(await repo.setFeedbackWindow('', 5), { ok: false, labelKey: 'content.error.empty' });
+  assert.equal(calls.length, before);
+});
+
+test('setFeedbackWindow: an update that matches no row is not allowed, and database text never reaches the caller', async () => {
+  assert.deepEqual(await fakeClient(() => ({ data: [] })).repo.setFeedbackWindow('e1', 5), { ok: false, labelKey: 'shell.error.not_allowed' });
+  assert.deepEqual(await fakeClient(() => ({ error: { code: '42501', message: 'raw' } })).repo.setFeedbackWindow('e1', 5), { ok: false, labelKey: 'shell.error.not_allowed' });
+  assert.deepEqual(await fakeClient(() => ({ error: { code: '500', message: 'raw' } })).repo.setFeedbackWindow('e1', 5), { ok: false, labelKey: 'shell.error.generic' });
+  assert.deepEqual(await fakeClient(() => { throw new Error('offline'); }).repo.setFeedbackWindow('e1', 5), { ok: false, labelKey: 'shell.error.generic' });
 });

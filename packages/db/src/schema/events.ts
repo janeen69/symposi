@@ -3,6 +3,7 @@ import {
   check,
   date,
   index,
+  integer,
   pgPolicy,
   pgTable,
   text,
@@ -11,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { authenticatedRole } from 'drizzle-orm/supabase';
+import { FEEDBACK_LIMITS } from '@symposi/domain';
 import { EVENT_STATUSES, sqlList } from './enums';
 import { organisations } from './organisations';
 
@@ -33,6 +35,8 @@ export const events = pgTable(
     bannerPath: text('banner_path'),
     primaryColour: text('primary_colour'),
     accentColour: text('accent_colour'),
+    // Whole hours after a session ends during which feedback stays open (the device checks it; see session_feedback).
+    feedbackWindowHours: integer('feedback_window_hours').notNull().default(FEEDBACK_LIMITS.windowDefaultHours),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -43,6 +47,7 @@ export const events = pgTable(
     index('events_organisation_id_idx').on(t.organisationId),
     check('events_status_check', sql`${t.status} in (${sql.raw(sqlList(EVENT_STATUSES))})`),
     check('events_dates_check', sql`${t.endDate} >= ${t.startDate}`),
+    check('events_feedback_window_check', sql`${t.feedbackWindowHours} between ${sql.raw(String(FEEDBACK_LIMITS.windowMinHours))} and ${sql.raw(String(FEEDBACK_LIMITS.windowMaxHours))}`),
     check('events_timezone_check', sql`private.is_valid_timezone(${t.timezone})`),
     check('events_primary_colour_check', sql`${t.primaryColour} ~ '^#[0-9a-fA-F]{6}$'`),
     check('events_accent_colour_check', sql`${t.accentColour} ~ '^#[0-9a-fA-F]{6}$'`),

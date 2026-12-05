@@ -52,7 +52,7 @@ test('listSchedule: six reads of one event, mapped to camelCase, as one set', as
     rooms: [{ ...listRow, id: 'r1', name: 'Hall A', venue_id: 'v1' }],
     session_types: [{ ...listRow, id: 'y1', name: 'Workshop' }],
     speakers: [{ ...pubRow, id: 'sp1', name: 'Ada', job_title: null, company: 'Acme', bio_md: 'Bio' }],
-    sessions: [{ ...pubRow, id: 's1', title: 'Keynote', abstract_md: null, start_at: '2027-06-01T08:00:00+00:00', end_at: '2027-06-01T09:00:00+00:00', room_id: 'r1', track_id: 't1', session_type_id: null }],
+    sessions: [{ ...pubRow, id: 's1', title: 'Keynote', abstract_md: null, start_at: '2027-06-01T08:00:00+00:00', end_at: '2027-06-01T09:00:00+00:00', room_id: 'r1', track_id: 't1', session_type_id: null, feedback_code: 'K7M2P' }],
     session_speakers: [{ event_id: 'e1', session_id: 's1', speaker_id: 'sp1', sort_order: 0 }],
   };
   const { repo, calls } = fakeClient((c) => ok(rows[c.table]));
@@ -63,7 +63,7 @@ test('listSchedule: six reads of one event, mapped to camelCase, as one set', as
   assert.deepEqual(res.value.speakers[0], { id: 'sp1', organisationId: 'o1', eventId: 'e1', sortOrder: 0, isPublished: false, createdAt: stamp.created_at, updatedAt: stamp.updated_at, name: 'Ada', jobTitle: null, company: 'Acme', bioMd: 'Bio' });
   assert.deepEqual(res.value.sessions[0], {
     id: 's1', organisationId: 'o1', eventId: 'e1', sortOrder: 0, isPublished: false, createdAt: stamp.created_at, updatedAt: stamp.updated_at,
-    title: 'Keynote', abstractMd: null, startAt, endAt, roomId: 'r1', trackId: 't1', sessionTypeId: null,
+    title: 'Keynote', abstractMd: null, startAt, endAt, roomId: 'r1', trackId: 't1', sessionTypeId: null, feedbackCode: 'K7M2P',
   });
   assert.deepEqual(res.value.sessionSpeakers, [{ eventId: 'e1', sessionId: 's1', speakerId: 'sp1', sortOrder: 0 }]);
   assert.deepEqual(calls.map((c) => c.table).sort(), ['rooms', 'session_speakers', 'session_types', 'sessions', 'speakers', 'tracks']);

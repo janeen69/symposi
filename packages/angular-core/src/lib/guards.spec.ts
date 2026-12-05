@@ -67,7 +67,7 @@ describe('requireOrganiserAal2', () => {
 });
 
 describe('eventResolver', () => {
-  const ev = (id: string, org: string) => ({ id, organisationId: org, slug: 'spring', name: 'Spring ' + id, status: 'live', startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null });
+  const ev = (id: string, org: string) => ({ id, organisationId: org, slug: 'spring', name: 'Spring ' + id, status: 'live', startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 
   function setup(found: { ok: boolean; value?: unknown[] }, options: { session?: FakeSession; online?: boolean; statuses?: string[]; labels?: { ok: boolean; value?: unknown[] } } = {}) {
     const findBySlug = vi.fn(async () => found);

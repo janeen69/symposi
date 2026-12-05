@@ -20,7 +20,7 @@ const page = (id: string, slug: string, title: string, bodyMd = 'Body', isPublis
 const content = (over: Partial<EventContent> = {}): EventContent => ({ ...EMPTY_CONTENT, ...over });
 const result = (data: EventContent, over: Partial<ContentResult> = {}): ContentResult => ({ data, refreshing: false, lastRefreshedAt: 1, error: null, offline: false, nextRefreshAllowedAt: null, ...over });
 
-const event = (id = 'a') => ({ id, organisationId: 'o', slug: id, name: 'Spring Summit', status: 'live' as const, startDate: '2027-05-01', endDate: '2027-05-03', timezone: 'Europe/London', primaryColour: null, accentColour: null });
+const event = (id = 'a') => ({ id, organisationId: 'o', slug: id, name: 'Spring Summit', status: 'live' as const, startDate: '2027-05-01', endDate: '2027-05-03', timezone: 'Europe/London', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 
 /** A content read the test can move: what is stored first, what a refresh brings later. */
 function setup(initial: ContentResult | Promise<ContentResult>, options: { pageSlug?: string; overrides?: { eventId: string; key: string; value: string }[] } = {}) {

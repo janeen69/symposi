@@ -5,7 +5,7 @@ import { ActiveEventStore, SessionStore } from '@symposi/angular-core';
 import { createEventLabelResolver } from '@symposi/labels';
 import { EventShellPage } from './event-shell.page';
 
-const event = (id: string, name: string, primary: string | null) => ({ id, organisationId: 'o', slug: id, name, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: primary, accentColour: null });
+const event = (id: string, name: string, primary: string | null) => ({ id, organisationId: 'o', slug: id, name, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: primary, accentColour: null, feedbackWindowHours: 24 });
 const found = (id: string, name: string, primary: string | null, rows: { eventId: string; key: string; value: string }[] = []) => ({
   kind: 'found' as const, event: event(id, name, primary), labels: createEventLabelResolver(id, rows),
 });
@@ -45,7 +45,7 @@ describe('manage event shell page', () => {
     store.resolution.set(found('a', 'A', null));
     fixture.detectChanges();
     const ids = Array.from(host.querySelectorAll('[data-testid^="menu-"]')).map((e) => e.getAttribute('data-testid')).filter((id) => id !== 'menu-toggle');
-    expect(ids).toEqual(['menu-overview', 'menu-pages', 'menu-faq', 'menu-venues', 'menu-sessions', 'menu-speakers', 'menu-lists', 'menu-wording', 'menu-events', 'menu-sign-out']);
+    expect(ids).toEqual(['menu-overview', 'menu-pages', 'menu-faq', 'menu-venues', 'menu-sessions', 'menu-speakers', 'menu-lists', 'menu-feedback', 'menu-wording', 'menu-events', 'menu-sign-out']);
     expect(host.querySelector('[data-testid="menu-overview"]')?.getAttribute('aria-current')).toBe('page');
     expect(host.querySelector('[data-testid="menu-pages"]')?.getAttribute('aria-current')).toBeNull();
     expect(host.querySelector('router-outlet')).not.toBeNull();

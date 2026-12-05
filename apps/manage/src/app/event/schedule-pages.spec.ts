@@ -2,7 +2,7 @@ import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
-import { ActiveEventStore, CONTENT_REPOSITORY, EMPTY_CONTENT, EMPTY_SCHEDULE, NETWORK, SCHEDULE_REPOSITORY, SessionStore } from '@symposi/angular-core';
+import { ActiveEventStore, CONTENT_REPOSITORY, EMPTY_CONTENT, EMPTY_SCHEDULE, FEEDBACK_REPOSITORY, NETWORK, SCHEDULE_REPOSITORY, SessionStore } from '@symposi/angular-core';
 import type { Schedule } from '@symposi/data-access';
 import { createEventLabelResolver } from '@symposi/labels';
 import { ListsEditPage } from './lists.page';
@@ -15,7 +15,7 @@ const track = (id: string, name: string, sortOrder = 0) => ({ ...base, id, name,
 const room = (id: string, name: string, venueId: string | null = null, sortOrder = 0) => ({ ...base, id, name, venueId, sortOrder });
 const speaker = (id: string, name: string, o: { bioMd?: string | null; isPublished?: boolean; jobTitle?: string | null; company?: string | null } = {}) => ({ ...base, id, name, jobTitle: o.jobTitle ?? null, company: o.company ?? null, bioMd: o.bioMd ?? null, isPublished: o.isPublished ?? false });
 const session = (id: string, title: string, startAt: string, o: { endAt?: string; isPublished?: boolean; roomId?: string | null; trackId?: string | null; abstractMd?: string | null } = {}) =>
-  ({ ...base, id, title, abstractMd: o.abstractMd ?? null, startAt, endAt: o.endAt ?? new Date(Date.parse(startAt) + 3_600_000).toISOString(), roomId: o.roomId ?? null, trackId: o.trackId ?? null, sessionTypeId: null, isPublished: o.isPublished ?? false });
+  ({ ...base, id, title, abstractMd: o.abstractMd ?? null, startAt, endAt: o.endAt ?? new Date(Date.parse(startAt) + 3_600_000).toISOString(), roomId: o.roomId ?? null, trackId: o.trackId ?? null, sessionTypeId: null, feedbackCode: 'K7M2P', isPublished: o.isPublished ?? false });
 const HOSTILE = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
 
 type Options = { schedule?: Partial<Schedule>; venues?: { id: string; name: string }[]; roles?: string[]; online?: boolean; params?: Record<string, string>; timezone?: string };
@@ -32,12 +32,14 @@ async function setup<T>(component: Type<T>, options: Options = {}) {
     createSession: ok({ id: 'new-session' }), updateSession: ok({}), deleteSession: ok({ removed: true }),
     setSessionSpeakers: ok({ count: 0 }), setPublished: ok({}), reorder: ok({ updated: 2 }),
   };
+  const feedbackRepo = { regenerateCode: vi.fn(async (_id: string) => ({ ok: true as const, value: { feedbackCode: 'NEW22' } }) as { ok: true; value: { feedbackCode: string } } | { ok: false; labelKey: string }) };
   const content = { ...EMPTY_CONTENT, venues: (options.venues ?? []).map((v) => ({ ...base, ...v, address: null, notesMd: null, isPublished: true })) };
   TestBed.configureTestingModule({
     providers: [
       provideIonicAngular(),
       provideRouter([]),
       { provide: SCHEDULE_REPOSITORY, useValue: repo },
+      { provide: FEEDBACK_REPOSITORY, useValue: feedbackRepo },
       { provide: CONTENT_REPOSITORY, useValue: { listContent: vi.fn(async () => ({ ok: true as const, value: content })) } },
       { provide: NETWORK, useValue: { isOnline: () => state.online, onOnline: () => () => undefined } },
       { provide: SessionStore, useValue: { memberships: () => [{ eventId: 'a', roles: options.roles ?? ['organiser_editor'] }] } },
@@ -47,7 +49,7 @@ async function setup<T>(component: Type<T>, options: Options = {}) {
   TestBed.inject(ActiveEventStore).resolution.set({
     kind: 'found',
     labels: createEventLabelResolver('a', []),
-    event: { id: 'a', organisationId: 'o', slug: 'a', name: 'A', status: 'live', startDate: '', endDate: '', timezone: options.timezone ?? 'UTC', primaryColour: null, accentColour: null },
+    event: { id: 'a', organisationId: 'o', slug: 'a', name: 'A', status: 'live', startDate: '', endDate: '', timezone: options.timezone ?? 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 },
   });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const fixture: ComponentFixture<T> = TestBed.createComponent(component);
@@ -70,7 +72,7 @@ async function setup<T>(component: Type<T>, options: Options = {}) {
   };
   const click = async (el: HTMLElement | null) => { el?.click(); await settle(); };
   const submit = async () => { const form = host.querySelector('form') as HTMLFormElement; form.dispatchEvent(new Event('submit', { cancelable: true })); await settle(); };
-  return { repo, state, host, settle, all, one, type, choose, click, submit, navigate };
+  return { repo, feedbackRepo, state, host, settle, all, one, type, choose, click, submit, navigate };
 }
 const texts = (els: HTMLElement[]) => els.map((e) => e.textContent?.trim());
 
@@ -352,6 +354,35 @@ describe('session editor', () => {
     expect((t.one('field-title') as HTMLInputElement).disabled).toBe(true);
     for (const id of ['save', 'delete', 'toggle-publish', 'add-speaker']) expect(t.one(id)).toBeNull();
     expect(t.one('preview')?.querySelector('img, script')).toBeNull();
+  });
+
+  it('shows the session’s feedback code, and an editor can renew it (the list is read again, typed text stays)', async () => {
+    const t = await setup(SessionEditPage, { schedule: { sessions: [session('s1', 'Keynote', '2027-06-01T08:00:00Z')] }, params: { id: 's1' } });
+    expect(t.one('feedback-code')?.textContent).toBe('K7M2P');
+    await t.type('field-title', 'Typed but not saved');
+    t.state.schedule = { ...t.state.schedule, sessions: [{ ...t.state.schedule.sessions[0], feedbackCode: 'NEW22' }] };
+    await t.click(t.one('renew-code'));
+    expect(t.feedbackRepo.regenerateCode).toHaveBeenCalledWith('s1');
+    expect(t.one('feedback-code')?.textContent).toBe('NEW22');
+    expect(t.one('code-renewed')).not.toBeNull();
+    expect((t.one('field-title') as HTMLInputElement).value).toBe('Typed but not saved');
+  });
+
+  it('a failed renewal shows its label key and keeps the old code', async () => {
+    const t = await setup(SessionEditPage, { schedule: { sessions: [session('s1', 'Keynote', '2027-06-01T08:00:00Z')] }, params: { id: 's1' } });
+    t.feedbackRepo.regenerateCode.mockResolvedValueOnce({ ok: false, labelKey: 'content.error.not_allowed' });
+    await t.click(t.one('renew-code'));
+    expect(t.one('code-error')).not.toBeNull();
+    expect(t.one('feedback-code')?.textContent).toBe('K7M2P');
+  });
+
+  it('a viewer sees the code but has no renew control; a new session has no code yet', async () => {
+    const viewer = await setup(SessionEditPage, { schedule: { sessions: [session('s1', 'Keynote', '2027-06-01T08:00:00Z')] }, params: { id: 's1' }, roles: ['organiser_viewer'] });
+    expect(viewer.one('feedback-code')?.textContent).toBe('K7M2P');
+    expect(viewer.one('renew-code')).toBeNull();
+    TestBed.resetTestingModule();
+    const fresh = await setup(SessionEditPage);
+    expect(fresh.one('feedback-code-section')).toBeNull();
   });
 
   it('says offline and reads nothing when the device is offline', async () => {

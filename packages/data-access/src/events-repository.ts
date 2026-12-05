@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { EVENT_STATUSES, type EventStatus } from '@symposi/domain';
+import { EVENT_STATUSES, FEEDBACK_LIMITS, type EventStatus } from '@symposi/domain';
 import { fail, fromDbError, ok, type Result } from './result';
 
 /** What the shells need of an event. Image paths are left out until a Storage bucket exists. */
@@ -14,6 +14,8 @@ export type EventSummary = {
   timezone: string;
   primaryColour: string | null;
   accentColour: string | null;
+  /** Whole hours after a session ends during which feedback stays open. */
+  feedbackWindowHours: number;
 };
 
 type DbRow = {
@@ -27,9 +29,10 @@ type DbRow = {
   timezone: string;
   primary_colour: string | null;
   accent_colour: string | null;
+  feedback_window_hours: number;
 };
 
-const COLUMNS = 'id, organisation_id, slug, name, status, start_date, end_date, timezone, primary_colour, accent_colour';
+const COLUMNS = 'id, organisation_id, slug, name, status, start_date, end_date, timezone, primary_colour, accent_colour, feedback_window_hours';
 
 const toSummary = (r: DbRow): EventSummary => ({
   id: r.id,
@@ -42,6 +45,7 @@ const toSummary = (r: DbRow): EventSummary => ({
   timezone: r.timezone,
   primaryColour: r.primary_colour,
   accentColour: r.accent_colour,
+  feedbackWindowHours: r.feedback_window_hours,
 });
 
 /** One of the caller's own memberships. Display hints only: access is decided by the database. */
@@ -86,6 +90,23 @@ export class EventsRepository {
       const { data, error } = await query.order('name', { ascending: true });
       if (error) return fromDbError(error, 'shell.error.not_allowed', 'shell.error.generic');
       return ok((data as DbRow[]).map(toSummary));
+    } catch {
+      return fail('shell.error.generic');
+    }
+  }
+
+  /**
+   * Sets how many whole hours after a session ends its feedback stays open (organiser owners and editors). RLS decides:
+   * an update that matches no row is "not allowed" (a viewer, an attendee, another organisation). Bad input makes no request.
+   */
+  async setFeedbackWindow(eventId: string, hours: number): Promise<Result<{ feedbackWindowHours: number }>> {
+    if (!eventId) return fail('content.error.empty');
+    if (!Number.isInteger(hours) || hours < FEEDBACK_LIMITS.windowMinHours || hours > FEEDBACK_LIMITS.windowMaxHours) return fail('feedback.manage.window_invalid');
+    try {
+      const { data, error } = await this.supabase.from('events').update({ feedback_window_hours: hours }).eq('id', eventId).select('feedback_window_hours');
+      if (error) return fromDbError(error, 'shell.error.not_allowed', 'shell.error.generic');
+      const row = (data as { feedback_window_hours: number }[] | null)?.[0];
+      return row ? ok({ feedbackWindowHours: row.feedback_window_hours }) : fail('shell.error.not_allowed');
     } catch {
       return fail('shell.error.generic');
     }

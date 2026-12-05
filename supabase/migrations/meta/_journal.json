@@ -169,6 +169,27 @@
       "when": 1796400536517,
       "tag": "0023_bookmarks",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796456589889,
+      "tag": "0024_feedback_code_generator",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796456609110,
+      "tag": "0025_session_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796456624365,
+      "tag": "0026_session_feedback_rules",
+      "breakpoints": true
     }
   ]
 }

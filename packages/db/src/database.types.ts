@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "accent_colour": string | null,"banner_path": string | null,"created_at": string,"end_date": string,"id": string,"logo_path": string | null,"name": string,"organisation_id": string,"primary_colour": string | null,"slug": string,"start_date": string,"status": string,"timezone": string,"updated_at": string
+                    "accent_colour": string | null,"banner_path": string | null,"created_at": string,"end_date": string,"feedback_window_hours": number,"id": string,"logo_path": string | null,"name": string,"organisation_id": string,"primary_colour": string | null,"slug": string,"start_date": string,"status": string,"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accent_colour"?: string | null,"banner_path"?: string | null,"created_at"?: string,"end_date": string,"id"?: string,"logo_path"?: string | null,"name": string,"organisation_id": string,"primary_colour"?: string | null,"slug": string,"start_date": string,"status"?: string,"timezone": string,"updated_at"?: string
+                    "accent_colour"?: string | null,"banner_path"?: string | null,"created_at"?: string,"end_date": string,"feedback_window_hours"?: number,"id"?: string,"logo_path"?: string | null,"name": string,"organisation_id": string,"primary_colour"?: string | null,"slug": string,"start_date": string,"status"?: string,"timezone": string,"updated_at"?: string
                   }
                   Update: {
-                    "accent_colour"?: string | null,"banner_path"?: string | null,"created_at"?: string,"end_date"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"organisation_id"?: string,"primary_colour"?: string | null,"slug"?: string,"start_date"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
+                    "accent_colour"?: string | null,"banner_path"?: string | null,"created_at"?: string,"end_date"?: string,"feedback_window_hours"?: number,"id"?: string,"logo_path"?: string | null,"name"?: string,"organisation_id"?: string,"primary_colour"?: string | null,"slug"?: string,"start_date"?: string,"status"?: string,"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -283,6 +283,32 @@ isOneToOne: false
       referencedColumns: ["event_id","id"]
     }
                   ]
+                },"session_feedback": {
+                  Row: {
+                    "comment": string | null,"created_at": string,"event_id": string,"organisation_id": string,"rating": number,"session_id": string,"submitted_at": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment"?: string | null,"created_at"?: string,"event_id": string,"organisation_id": string,"rating": number,"session_id": string,"submitted_at"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "comment"?: string | null,"created_at"?: string,"event_id"?: string,"organisation_id"?: string,"rating"?: number,"session_id"?: string,"submitted_at"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "session_feedback_event_fk"
+      columns: ["organisation_id","event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["organisation_id","id"]
+    },{
+      foreignKeyName: "session_feedback_session_fk"
+      columns: ["event_id","session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
                 },"session_speakers": {
                   Row: {
                     "created_at": string,"event_id": string,"organisation_id": string,"session_id": string,"sort_order": number,"speaker_id": string,"updated_by": string | null
@@ -337,14 +363,14 @@ isOneToOne: false
                   ]
                 },"sessions": {
                   Row: {
-                    "abstract_md": string | null,"created_at": string,"end_at": string,"event_id": string,"id": string,"is_published": boolean,"organisation_id": string,"room_id": string | null,"session_type_id": string | null,"sort_order": number,"start_at": string,"title": string,"track_id": string | null,"updated_at": string,"updated_by": string | null
+                    "abstract_md": string | null,"created_at": string,"end_at": string,"event_id": string,"feedback_code": string,"id": string,"is_published": boolean,"organisation_id": string,"room_id": string | null,"session_type_id": string | null,"sort_order": number,"start_at": string,"title": string,"track_id": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "abstract_md"?: string | null,"created_at"?: string,"end_at": string,"event_id": string,"id"?: string,"is_published"?: boolean,"organisation_id": string,"room_id"?: string | null,"session_type_id"?: string | null,"sort_order"?: number,"start_at": string,"title": string,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "abstract_md"?: string | null,"created_at"?: string,"end_at": string,"event_id": string,"feedback_code"?: string,"id"?: string,"is_published"?: boolean,"organisation_id": string,"room_id"?: string | null,"session_type_id"?: string | null,"sort_order"?: number,"start_at": string,"title": string,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "abstract_md"?: string | null,"created_at"?: string,"end_at"?: string,"event_id"?: string,"id"?: string,"is_published"?: boolean,"organisation_id"?: string,"room_id"?: string | null,"session_type_id"?: string | null,"sort_order"?: number,"start_at"?: string,"title"?: string,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "abstract_md"?: string | null,"created_at"?: string,"end_at"?: string,"event_id"?: string,"feedback_code"?: string,"id"?: string,"is_published"?: boolean,"organisation_id"?: string,"room_id"?: string | null,"session_type_id"?: string | null,"sort_order"?: number,"start_at"?: string,"title"?: string,"track_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -502,10 +528,27 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "session_feedback_summary": {
+                  Row: {
+                    "average_rating": number | null,"event_id": string,"feedback_count": number | null,"session_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "session_feedback_session_fk"
+      columns: ["event_id","session_id"]
+isOneToOne: false
+      referencedRelation: "sessions"
+      referencedColumns: ["event_id","id"]
+    }
+                  ]
+                }
           }
           Functions: {
-            "set_session_speakers":
+            "regenerate_feedback_code":
+{ Args: { "p_session_id": string }; Returns: string
+                           },
+"set_session_speakers":
 { Args: { "p_session_id": string,"p_speaker_ids": (string)[] }; Returns: number
                            }
           }

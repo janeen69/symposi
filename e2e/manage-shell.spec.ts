@@ -77,7 +77,7 @@ test('from 1024px the menu sits beside the content, with no toggle', async ({ pa
     await expect(shown(page, 'menu')).toBeVisible();
     // The areas first, then the actions; the overview is the open area.
     const ids = await page.locator('ion-menu ion-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-    expect(ids).toEqual(['menu-overview', 'menu-pages', 'menu-faq', 'menu-venues', 'menu-sessions', 'menu-speakers', 'menu-lists', 'menu-wording', 'menu-events', 'menu-sign-out']);
+    expect(ids).toEqual(['menu-overview', 'menu-pages', 'menu-faq', 'menu-venues', 'menu-sessions', 'menu-speakers', 'menu-lists', 'menu-feedback', 'menu-wording', 'menu-events', 'menu-sign-out']);
     await expect(shown(page, 'menu-overview')).toHaveAttribute('aria-current', 'page');
     await shown(page, 'menu-faq').click();
     await expect(page).toHaveURL(`${APP}/e/spring-summit/faq`);

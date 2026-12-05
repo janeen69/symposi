@@ -30,6 +30,8 @@ export const appRoutes: Route[] = [
       { path: 'sessions/:id', loadComponent: () => import('./event/session-edit.page').then((m) => m.SessionEditPage) },
       { path: 'speakers', loadComponent: () => import('./event/speakers.page').then((m) => m.SpeakersEditPage) },
       { path: 'lists', loadComponent: () => import('./event/lists.page').then((m) => m.ListsEditPage) },
+      { path: 'feedback', loadComponent: () => import('./event/feedback.page').then((m) => m.FeedbackPage) },
+      { path: 'feedback/:sessionId', loadComponent: () => import('./event/feedback.page').then((m) => m.FeedbackPage) },
       { path: 'wording', loadComponent: () => import('./event/wording.page').then((m) => m.WordingPage) },
       { path: '**', redirectTo: '' },
     ],

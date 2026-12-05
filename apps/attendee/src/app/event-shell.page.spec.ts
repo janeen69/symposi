@@ -5,7 +5,7 @@ import { ActiveEventStore, SessionStore } from '@symposi/angular-core';
 import { createEventLabelResolver } from '@symposi/labels';
 import { EventShellPage } from './event-shell.page';
 
-const event = (id: string, name: string, primary: string | null) => ({ id, organisationId: 'o', slug: id, name, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: primary, accentColour: null });
+const event = (id: string, name: string, primary: string | null) => ({ id, organisationId: 'o', slug: id, name, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: primary, accentColour: null, feedbackWindowHours: 24 });
 const found = (id: string, name: string, primary: string | null, rows: { eventId: string; key: string; value: string }[] = []) => ({
   kind: 'found' as const, event: event(id, name, primary), labels: createEventLabelResolver(id, rows),
 });

@@ -6,7 +6,7 @@ import { CACHED_READS, type CachedReads } from './cached-reads';
 import { NETWORK } from './network';
 import { BOOKMARKS_REPOSITORY } from './symposi';
 
-const event = (id: string) => ({ id, organisationId: 'o', slug: id, name: id, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null });
+const event = (id: string) => ({ id, organisationId: 'o', slug: id, name: id, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 const open = (store: ActiveEventStore, id: string) => store.resolution.set({ kind: 'found', event: event(id), labels: createEventLabelResolver(id, []) });
 const flush = async () => { for (let i = 0; i < 10; i++) { TestBed.tick(); await Promise.resolve(); } };
 const row = (sessionId: string) => ({ id: sessionId, organisationId: 'o', eventId: 'a', sessionId, createdAt: '2027-01-01T00:00:00Z' });

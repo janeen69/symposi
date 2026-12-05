@@ -40,6 +40,8 @@ export const TABLES = {
   sessionSpeakers: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: true, mode: 'cache-first' },
   // The person's own bookmarks of the event's sessions. Read and refreshed with the schedule (which has the refresh button).
   bookmarks: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: false, mode: 'cache-first' },
+  // The person's own feedback on the event's sessions (never anyone else's). Read and refreshed with the schedule.
+  sessionFeedback: { scope: 'event', staleMs: 10 * MINUTE, minRefreshMs: 30_000, manualRefresh: false, mode: 'cache-first' },
 } as const satisfies Record<string, TableConfig>;
 
 export type TableName = keyof typeof TABLES;

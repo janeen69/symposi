@@ -16,3 +16,4 @@ export * from './venues';
 export * from './info-pages';
 export * from './schedule';
 export * from './bookmarks';
+export * from './session-feedback';

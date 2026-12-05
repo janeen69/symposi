@@ -12,7 +12,7 @@ import { SHELL_OPTIONS } from '../shell-options';
 import { EVENTS_REPOSITORY } from '../symposi';
 import { EventChooserPage, EventListPage } from './event-list.pages';
 
-const ev = (id: string, slug: string, org = 'o1') => ({ id, organisationId: org, slug, name: 'Event ' + id, status: 'live' as const, startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'UTC', primaryColour: null, accentColour: null });
+const ev = (id: string, slug: string, org = 'o1') => ({ id, organisationId: org, slug, name: 'Event ' + id, status: 'live' as const, startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 type Ev = ReturnType<typeof ev>;
 
 let onlineCallback: (() => void) | null = null;

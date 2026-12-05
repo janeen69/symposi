@@ -10,14 +10,14 @@ import { SessionPage } from './session.page';
 
 const base = { organisationId: 'o', eventId: 'a', sortOrder: 0, createdAt: '2027-01-01T00:00:00Z', updatedAt: '2027-01-01T00:00:00Z' };
 const session = (id: string, title: string, startAt: string, o: { endAt?: string; isPublished?: boolean; roomId?: string | null; trackId?: string | null; sessionTypeId?: string | null; abstractMd?: string | null } = {}) =>
-  ({ ...base, id, title, abstractMd: o.abstractMd ?? null, startAt, endAt: o.endAt ?? new Date(Date.parse(startAt) + 3_600_000).toISOString(), roomId: o.roomId ?? null, trackId: o.trackId ?? null, sessionTypeId: o.sessionTypeId ?? null, isPublished: o.isPublished ?? true });
+  ({ ...base, id, title, abstractMd: o.abstractMd ?? null, startAt, endAt: o.endAt ?? new Date(Date.parse(startAt) + 3_600_000).toISOString(), roomId: o.roomId ?? null, trackId: o.trackId ?? null, sessionTypeId: o.sessionTypeId ?? null, feedbackCode: 'K7M2P', isPublished: o.isPublished ?? true });
 const speaker = (id: string, name: string, o: { isPublished?: boolean; bioMd?: string | null; jobTitle?: string | null; company?: string | null } = {}) => ({ ...base, id, name, jobTitle: o.jobTitle ?? null, company: o.company ?? null, bioMd: o.bioMd ?? null, isPublished: o.isPublished ?? true });
 const link = (sessionId: string, speakerId: string, sortOrder: number) => ({ ...base, sessionId, speakerId, sortOrder });
 const track = (id: string, name: string) => ({ ...base, id, name });
 const HOSTILE = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
 const sched = (over: Partial<Schedule> = {}): Schedule => ({ ...EMPTY_SCHEDULE, ...over });
 const result = (data: Schedule, over: Partial<ScheduleResult> = {}): ScheduleResult => ({ data, refreshing: false, lastRefreshedAt: 1, error: null, offline: false, nextRefreshAllowedAt: null, ...over });
-const event = (id = 'a', timezone = 'Europe/London') => ({ id, organisationId: 'o', slug: id, name: 'Spring Summit', status: 'live' as const, startDate: '2027-06-01', endDate: '2027-06-02', timezone, primaryColour: null, accentColour: null });
+const event = (id = 'a', timezone = 'Europe/London') => ({ id, organisationId: 'o', slug: id, name: 'Spring Summit', status: 'live' as const, startDate: '2027-06-01', endDate: '2027-06-02', timezone, primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 
 function setup(initial: ScheduleResult, options: { sessionId?: string; timezone?: string; bookmarked?: string[] } = {}) {
   const subject = new BehaviorSubject<ParamMap>(convertToParamMap({ sessionId: options.sessionId ?? '' }));
@@ -27,7 +27,7 @@ function setup(initial: ScheduleResult, options: { sessionId?: string; timezone?
   const push = (v: ScheduleResult) => { current = v; listeners.forEach((l) => l(v)); };
   const rows = (options.bookmarked ?? []).map((id) => ({ id, organisationId: 'o', eventId: 'a', sessionId: id, createdAt: '2027-01-01T00:00:00Z' }));
   const bookmarkLive = { get: () => ({ data: rows }), subscribe: () => () => undefined, done: async () => ({ data: rows }) };
-  const reads = { schedule: vi.fn(async (_id: string) => live), refreshSchedule: vi.fn(async (_id: string) => current), bookmarks: vi.fn(async (_id: string) => bookmarkLive) };
+  const reads = { schedule: vi.fn(async (_id: string) => live), refreshSchedule: vi.fn(async (_id: string) => current), bookmarks: vi.fn(async (_id: string) => bookmarkLive), feedback: vi.fn(async (_id: string) => ({ get: () => ({ data: [] }), subscribe: () => () => undefined, done: async () => ({ data: [] }) })) };
   let queue: { sessionId: string; bookmarked: boolean }[] = [];
   const listeners2 = new Set<() => void>();
   const writes: BookmarkWrites = {

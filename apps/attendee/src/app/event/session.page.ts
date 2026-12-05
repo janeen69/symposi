@@ -4,12 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveEventStore, DEFAULT_LABELS, MarkdownComponent, ScheduleStore } from '@symposi/angular-core';
 import { formatInZone } from '@symposi/domain';
 import { BookmarkButtonComponent } from './bookmark-button.component';
+import { SessionFeedbackComponent } from './session-feedback.component';
 import { ScheduleGateComponent, ScheduleStatusComponent } from './schedule-status.component';
 
 /** One published session with its details and published speakers. Text is plain; abstract and biographies render from the Markdown tree. */
 @Component({
   selector: 'sym-session-page',
-  imports: [RouterLink, BookmarkButtonComponent, MarkdownComponent, ScheduleGateComponent, ScheduleStatusComponent],
+  imports: [RouterLink, BookmarkButtonComponent, SessionFeedbackComponent, MarkdownComponent, ScheduleGateComponent, ScheduleStatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sym-schedule-status />
@@ -36,6 +37,7 @@ import { ScheduleGateComponent, ScheduleStatusComponent } from './schedule-statu
               </section>
             }
           }
+          <sym-session-feedback [session]="s" />
         </article>
       } @else {
         <p data-testid="session-not-found">{{ labels().t('schedule.session.not_found') }}</p>

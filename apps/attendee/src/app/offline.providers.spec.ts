@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SessionStore } from '@symposi/angular-core';
 import { provideOffline } from './offline.providers';
 
-const ev = (id: string, slug: string) => ({ id, organisationId: 'o1', slug, name: 'Event ' + id, status: 'live' as const, startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'UTC', primaryColour: null, accentColour: null });
+const ev = (id: string, slug: string) => ({ id, organisationId: 'o1', slug, name: 'Event ' + id, status: 'live' as const, startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 
 let n = 0;
 async function setup(options: { online?: boolean; expired?: boolean } = {}) {

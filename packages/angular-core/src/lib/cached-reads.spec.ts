@@ -11,7 +11,7 @@ import { SessionStore } from './session-store';
 import { SHELL_OPTIONS } from './shell-options';
 import { CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY } from './symposi';
 
-const ev = (id: string, slug: string, org = 'o1'): EventSummary => ({ id, organisationId: org, slug, name: 'Event ' + id, status: 'live', startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'UTC', primaryColour: null, accentColour: null });
+const ev = (id: string, slug: string, org = 'o1'): EventSummary => ({ id, organisationId: org, slug, name: 'Event ' + id, status: 'live', startDate: '2027-05-01', endDate: '2027-05-02', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 const result = (over: Partial<CachedResult<EventSummary>> = {}): CachedResult<EventSummary> => ({ data: [], refreshing: false, lastRefreshedAt: null, error: null, offline: false, nextRefreshAllowedAt: null, ...over });
 
 /** A live result the test can move: the cached rows first, the fresh ones when `land()` is called. */

@@ -59,7 +59,7 @@ context: |
   - Drizzle connections in server code bypass RLS unless the transaction sets the
     caller's role and claims; privileged code must re-check the caller's role.
   - Organisers and service admins require MFA (TOTP); enforce AAL2 in policies.
-  - Rate-limit guessable inputs (session feedback codes, sign-in codes, invites).
+  - Rate-limit guessable inputs (sign-in codes, invites).
   - This repo is public: policies must be correct without relying on secrecy.
 
   # Tenancy
@@ -144,6 +144,7 @@ context: |
   Booth Staff; Lead (scanned attendee, with notes and rating); Label override.
 
   # Decisions made
+  - Session feedback (add-session-feedback): one session_feedback row per person and session (rating 1 to 5, optional comment), written through the outbox as an idempotent upsert. Each session has a generated feedback_code that is deliberately readable by anyone who can read the session; the code gate and the closing time (session end plus events.feedback_window_hours, default 24, 0 to 720) are checked on the device only, so no rate limiting applies. The server checks identity, event membership, a published session and now >= start_at. Timestamps: submitted_at (device, untrusted), created_at (server trigger), updated_at. Authors read their own rows; organisers at AAL2 read all, with author names. Data export and retention: session_feedback is personal data, deleted with the account, session or event, and must be included in any future data export.
   - Event URLs: path-based, /e/{slug}, one origin per app (decided in add-app-shell-and-sign-in). events.slug is unique per organisation only, so ?org= disambiguates and /choose-event lists clashes. Subdomains stay possible behind the EventLocator.
   - Attendee navigation inside an event is a side menu (overlay, closed by default) drawn from configuration in apps/attendee: label key, route or action, and an Ionicon name per entry. The event's areas come first; Switch event and Sign out are always last. Icons are registered with addIcons so none is fetched from the network (decided in add-attendee-event-home).
   - An event's content (FAQ groups, FAQ entries, venues, information pages) is four cached tables, 30 minutes stale, read and refreshed together. Opening the event home stores it for offline use.
@@ -157,13 +158,15 @@ context: |
 
   # Open decisions (flag in proposals that touch them)
   - Booth staff eligibility: verified email domain, organiser-attached, or invite.
-  - Feedback form: fixed (rating + comment) or organiser-configured.
 
   # Reference
   docs/reference/ holds the spec of the previous app. Use it for detail only when a change asksfor it; don't build features from it unprompted.
   
   # Out of scope for the MVP
   Salesforce sync, sponsor lead scanning, the sponsor "Quest" game, check-in, badge printing, push notifications, announcements, email templates, copying an event.
+
+  # Roadmap
+  - Link speakers to accounts (speakers are per-event records today, not memberships). Unblocks the speaker view of feedback and bookmark counts.
   
 rules:
   proposal:

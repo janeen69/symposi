@@ -1,9 +1,9 @@
 import { InjectionToken, Injector, inject } from '@angular/core';
-import type { Bookmark, BookmarksRepository, ContentRepository, EventContent, EventSummary, EventsRepository, Schedule, ScheduleRepository } from '@symposi/data-access';
+import type { Bookmark, BookmarksRepository, ContentRepository, EventContent, EventSummary, EventsRepository, FeedbackRepository, Schedule, ScheduleRepository, SessionFeedback } from '@symposi/data-access';
 import type { CachedResult, EventStatus, Live } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import { NETWORK } from './network';
-import { BOOKMARKS_REPOSITORY, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY } from './symposi';
+import { BOOKMARKS_REPOSITORY, CONTENT_REPOSITORY, EVENTS_REPOSITORY, FEEDBACK_REPOSITORY, LABELS_REPOSITORY, SCHEDULE_REPOSITORY } from './symposi';
 
 /**
  * An event's content as one result: the four tables together. Same flags as `CachedResult`:
@@ -128,6 +128,8 @@ export interface CachedReads {
   refreshSchedule(eventId: string): Promise<ScheduleResult>;
   /** The person's own bookmarks in the event (one cached table; the attendee app supplies the cache-backed one). */
   bookmarks(eventId: string): Promise<Live<Bookmark>>;
+  /** The person's own feedback on the event's sessions (one cached table, read with the schedule; the attendee app supplies the cache-backed one). */
+  feedback(eventId: string): Promise<Live<SessionFeedback>>;
   /** The event's label overrides: the best available, empty when there are none or they cannot be read. */
   eventLabels(eventId: string): Promise<LabelRow[]>;
 }
@@ -185,8 +187,15 @@ export const CACHED_READS = new InjectionToken<CachedReads>('CACHED_READS', {
       const r = await bookmarkRepo().list(eventId);
       return { data: r.ok ? r.value : [], refreshing: false, lastRefreshedAt: r.ok ? Date.now() : null, error: r.ok ? null : r.labelKey, offline: !r.ok && !network.isOnline(), nextRefreshAllowedAt: null };
     };
+    const feedbackRepo = () => injector.get(FEEDBACK_REPOSITORY) as Pick<FeedbackRepository, 'listOwn'>;
+    const feedbackResult = async (eventId: string): Promise<CachedResult<SessionFeedback>> => {
+      if (!network.isOnline()) return { data: [], refreshing: false, lastRefreshedAt: null, error: null, offline: true, nextRefreshAllowedAt: null };
+      const r = await feedbackRepo().listOwn(eventId);
+      return { data: r.ok ? r.value : [], refreshing: false, lastRefreshedAt: r.ok ? Date.now() : null, error: r.ok ? null : r.labelKey, offline: !r.ok && !network.isOnline(), nextRefreshAllowedAt: null };
+    };
     return {
       bookmarks: async (eventId) => staticLive(await bookmarkResult(eventId)),
+      feedback: async (eventId) => staticLive(await feedbackResult(eventId)),
       schedule: async (eventId) => {
         const value = await scheduleResult(eventId);
         return { get: () => value, subscribe: () => () => undefined, done: () => Promise.resolve(value) };

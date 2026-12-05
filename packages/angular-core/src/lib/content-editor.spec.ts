@@ -11,7 +11,7 @@ import { SessionStore } from './session-store';
 import { CONTENT_REPOSITORY } from './symposi';
 
 const base = { organisationId: 'o', eventId: 'a', sortOrder: 0, isPublished: false, createdAt: '2027-01-01T00:00:00Z', updatedAt: '2027-01-01T00:00:00Z' };
-const event = (id: string) => ({ id, organisationId: 'o', slug: id, name: id, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null });
+const event = (id: string) => ({ id, organisationId: 'o', slug: id, name: id, status: 'live' as const, startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 });
 const open = (store: ActiveEventStore, id: string) => store.resolution.set({ kind: 'found', event: event(id), labels: createEventLabelResolver(id, []) });
 const flush = async () => { for (let i = 0; i < 5; i++) { TestBed.tick(); await Promise.resolve(); } };
 

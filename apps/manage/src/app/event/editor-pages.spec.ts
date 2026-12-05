@@ -53,7 +53,7 @@ async function setup<T>(component: Type<T>, options: Options = {}) {
   active.resolution.set({
     kind: 'found',
     labels: createEventLabelResolver('a', []),
-    event: { id: 'a', organisationId: 'o', slug: 'a', name: 'A', status: 'live', startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null },
+    event: { id: 'a', organisationId: 'o', slug: 'a', name: 'A', status: 'live', startDate: '', endDate: '', timezone: 'UTC', primaryColour: null, accentColour: null, feedbackWindowHours: 24 },
   });
   const fixture: ComponentFixture<T> = TestBed.createComponent(component);
   const host = fixture.nativeElement as HTMLElement;

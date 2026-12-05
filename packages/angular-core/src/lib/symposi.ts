@@ -1,6 +1,6 @@
 import { EnvironmentProviders, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
 import { AuthClient } from '@symposi/auth';
-import { BookmarksRepository, ContentRepository, EventsRepository, LabelsRepository, ScheduleRepository, createSupabaseClient, type SupabaseClient } from '@symposi/data-access';
+import { BookmarksRepository, ContentRepository, EventsRepository, FeedbackRepository, LabelsRepository, ScheduleRepository, createSupabaseClient, type SupabaseClient } from '@symposi/data-access';
 
 export type SymposiConfig = {
   supabaseUrl: string;
@@ -14,6 +14,7 @@ export const AUTH_CLIENT = new InjectionToken<AuthClient>('AUTH_CLIENT');
 export const LABELS_REPOSITORY = new InjectionToken<LabelsRepository>('LABELS_REPOSITORY');
 export const CONTENT_REPOSITORY = new InjectionToken<ContentRepository>('CONTENT_REPOSITORY');
 export const BOOKMARKS_REPOSITORY = new InjectionToken<BookmarksRepository>('BOOKMARKS_REPOSITORY');
+export const FEEDBACK_REPOSITORY = new InjectionToken<FeedbackRepository>('FEEDBACK_REPOSITORY');
 export const SCHEDULE_REPOSITORY = new InjectionToken<ScheduleRepository>('SCHEDULE_REPOSITORY');
 export const EVENTS_REPOSITORY = new InjectionToken<EventsRepository>('EVENTS_REPOSITORY');
 
@@ -35,6 +36,7 @@ export function provideSymposi(config: SymposiConfig): EnvironmentProviders {
     { provide: LABELS_REPOSITORY, useFactory: () => new LabelsRepository(inject(SUPABASE_CLIENT)) },
     { provide: CONTENT_REPOSITORY, useFactory: () => new ContentRepository(inject(SUPABASE_CLIENT)) },
     { provide: BOOKMARKS_REPOSITORY, useFactory: () => new BookmarksRepository(inject(SUPABASE_CLIENT)) },
+    { provide: FEEDBACK_REPOSITORY, useFactory: () => new FeedbackRepository(inject(SUPABASE_CLIENT)) },
     { provide: SCHEDULE_REPOSITORY, useFactory: () => new ScheduleRepository(inject(SUPABASE_CLIENT)) },
     { provide: EVENTS_REPOSITORY, useFactory: () => new EventsRepository(inject(SUPABASE_CLIENT)) },
   ]);

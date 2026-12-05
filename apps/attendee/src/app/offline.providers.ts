@@ -1,6 +1,6 @@
 import { EnvironmentProviders, Injector, InjectionToken, inject, makeEnvironmentProviders } from '@angular/core';
-import { BOOKMARKS_REPOSITORY, BOOKMARK_WRITES, CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, LABELS_REPOSITORY, NETWORK, SCHEDULE_REPOSITORY, SessionStore, combineContent, combineSchedule, mergeContent, mergeSchedule, type BookmarkWrites, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
-import type { Bookmark, BookmarksRepository, EventSummary, FaqEntry, FaqGroup, InfoPage, Room, Session, SessionSpeaker, SessionType, Speaker, Track, Venue } from '@symposi/data-access';
+import { BOOKMARKS_REPOSITORY, BOOKMARK_WRITES, CACHED_READS, CACHE_LIFECYCLE, CONTENT_REPOSITORY, EVENTS_REPOSITORY, FEEDBACK_REPOSITORY, FEEDBACK_WRITES, LABELS_REPOSITORY, NETWORK, SCHEDULE_REPOSITORY, SessionStore, combineContent, combineSchedule, mergeContent, mergeSchedule, type BookmarkWrites, type FeedbackWrites, type PendingFeedback, type Network, type CachedReads, type EventsBySlug } from '@symposi/angular-core';
+import type { Bookmark, BookmarksRepository, EventSummary, FaqEntry, FaqGroup, FeedbackInput, FeedbackRepository, InfoPage, Room, Session, SessionFeedback, SessionSpeaker, SessionType, Speaker, Track, Venue } from '@symposi/data-access';
 import type { EventStatus } from '@symposi/domain';
 import type { LabelRow } from '@symposi/labels';
 import type { CachedReader, CacheStore, Clock, FetchResult, Handler, Outbox } from '@symposi/offline';
@@ -22,6 +22,7 @@ export function provideOffline(options: { store?: CacheStore; clock?: Clock } = 
   return makeEnvironmentProviders([
     { provide: READER, useFactory: () => lazyReader(inject(Injector), inject(NETWORK), options) },
     { provide: BOOKMARK_WRITES, useFactory: (): BookmarkWrites => bookmarkWrites(inject(READER)) },
+    { provide: FEEDBACK_WRITES, useFactory: (): FeedbackWrites => feedbackWrites(inject(READER), inject(REFUSALS)) },
     {
       provide: CACHE_LIFECYCLE,
       useFactory: () => {
@@ -48,6 +49,10 @@ export function provideOffline(options: { store?: CacheStore; clock?: Clock } = 
 type ReaderLoader = (() => Promise<CachedReader>) & { outbox(): Promise<Outbox> };
 const READER = new InjectionToken<ReaderLoader>('OFFLINE_READER');
 
+/** Who wants to hear that a queued feedback submission was refused for good (the outbox drops it, then calls these). */
+type Refusals = Set<(eventId: string, sessionId: string) => void>;
+const REFUSALS = new InjectionToken<Refusals>('OFFLINE_FEEDBACK_REFUSALS', { providedIn: 'root', factory: () => new Set() });
+
 /** Creates the reader on first use (loading `@symposi/offline`), and starts refreshing stale tables on foreground and reconnect. */
 function lazyReader(injector: Injector, network: Network, options: { store?: CacheStore; clock?: Clock }): ReaderLoader {
   let loading: Promise<{ reader: CachedReader; outbox: Outbox }> | null = null;
@@ -69,9 +74,17 @@ function lazyReader(injector: Injector, network: Network, options: { store?: Cac
       new RefreshCoordinator(reader, triggers).start();
       const outbox = new Outbox({
         store, reader, clock: options.clock, canSend: canFetch, userId: () => session().userId(),
-        handlers: bookmarkHandlers(() => injector.get(BOOKMARKS_REPOSITORY)),
-        // A write the server refused for good: bring the cached bookmarks back in line with the server.
-        onDropped: (record) => void reader.refresh<Bookmark>('bookmarks', record.scopeId, () => injector.get(BOOKMARKS_REPOSITORY).list(record.scopeId)),
+        handlers: { ...bookmarkHandlers(() => injector.get(BOOKMARKS_REPOSITORY)), ...feedbackHandlers(() => injector.get(FEEDBACK_REPOSITORY)) },
+        // A write the server refused for good: bring the cached rows of that kind back in line with the server.
+        onDropped: (record) => {
+          if (record.kind.startsWith('feedback.')) {
+            void reader.refresh<SessionFeedback>('sessionFeedback', record.scopeId, () => injector.get(FEEDBACK_REPOSITORY).listOwn(record.scopeId));
+            const sessionId = (record.payload as { sessionId: string }).sessionId;
+            injector.get(REFUSALS).forEach((l) => l(record.scopeId, sessionId));
+            return;
+          }
+          void reader.refresh<Bookmark>('bookmarks', record.scopeId, () => injector.get(BOOKMARKS_REPOSITORY).list(record.scopeId));
+        },
       });
       outbox.start(triggers);
       return { reader, outbox };
@@ -108,7 +121,7 @@ function bookmarkWrites(loadReader: ReaderLoader): BookmarkWrites {
       await outbox.enqueue(bookmarked ? 'bookmark.add' : 'bookmark.remove', `bookmark:${sessionId}`, { ...scope, sessionId }, scope.eventId);
     },
     async pending(eventId) {
-      return (await (await loadReader.outbox()).pending()).filter((o) => o.scopeId === eventId).map(readable);
+      return (await (await loadReader.outbox()).pending()).filter((o) => o.scopeId === eventId && o.kind.startsWith('bookmark.')).map(readable);
     },
     subscribe(listener) {
       let off: (() => void) | null = null;
@@ -121,6 +134,50 @@ function bookmarkWrites(loadReader: ReaderLoader): BookmarkWrites {
         closed = true;
         off?.();
       };
+    },
+  };
+}
+
+/** Sends feedback through the repository. A refusal by the database is permanent; anything else is retried. */
+function feedbackHandlers(repo: () => FeedbackRepository): Record<string, Handler> {
+  return {
+    'feedback.submit': async (payload: FeedbackInput) => {
+      const r = await repo().submit(payload);
+      if (!r.ok) return { ok: false, labelKey: r.labelKey, permanent: r.labelKey === 'feedback.error.not_sent' || r.labelKey === 'feedback.error.rating_required' || r.labelKey === 'feedback.error.comment_too_long' || r.labelKey === 'content.error.empty' };
+      return { ok: true, apply: { table: 'sessionFeedback', upsert: [r.value] } };
+    },
+  } as Record<string, Handler>;
+}
+
+/** The feedback port for the screens: submissions go to the outbox (stored first, sent in order, the last per session wins), and what is still queued can be read back. */
+function feedbackWrites(loadReader: ReaderLoader, refusals: Refusals): FeedbackWrites {
+  const readable = (o: { payload: unknown }): PendingFeedback => {
+    const p = o.payload as FeedbackInput;
+    return { sessionId: p.sessionId, rating: p.rating, comment: p.comment ?? null, submittedAt: p.submittedAt ?? new Date().toISOString() };
+  };
+  return {
+    async submit(input) {
+      const outbox = await loadReader.outbox();
+      await outbox.enqueue('feedback.submit', `feedback:${input.sessionId}`, input, input.eventId);
+    },
+    async pending(eventId) {
+      return (await (await loadReader.outbox()).pending()).filter((o) => o.scopeId === eventId && o.kind === 'feedback.submit').map(readable);
+    },
+    subscribe(listener) {
+      let off: (() => void) | null = null;
+      let closed = false;
+      void loadReader.outbox().then((outbox) => {
+        if (closed) return;
+        off = outbox.subscribe(listener);
+      });
+      return () => {
+        closed = true;
+        off?.();
+      };
+    },
+    onRefused(listener) {
+      refusals.add(listener);
+      return () => refusals.delete(listener);
     },
   };
 }
@@ -157,16 +214,22 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
   });
 
   const bookmarkFetcher = (id: string) => () => injector.get(BOOKMARKS_REPOSITORY).list(id);
+  const feedbackFetcher = (id: string) => () => injector.get(FEEDBACK_REPOSITORY).listOwn(id);
 
   return {
     async bookmarks(eventId) {
       return (await loadReader()).read<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId));
     },
 
+    async feedback(eventId) {
+      return (await loadReader()).read<SessionFeedback>('sessionFeedback', eventId, feedbackFetcher(eventId));
+    },
+
     async schedule(eventId) {
       const reader = await loadReader();
       const f = scheduleFetchers(eventId);
-      void reader.read<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId)); // the person's bookmarks are kept fresh with the schedule they belong to
+      void reader.read<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId)); // the person's bookmarks and feedback are kept fresh with the schedule they belong to
+      void reader.read<SessionFeedback>('sessionFeedback', eventId, feedbackFetcher(eventId));
       const [tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers] = await Promise.all([
         reader.read<Track>('tracks', eventId, f.tracks),
         reader.read<Room>('rooms', eventId, f.rooms),
@@ -182,6 +245,7 @@ function cachedReads(injector: Injector, loadReader: ReaderLoader): CachedReads 
       const reader = await loadReader();
       const f = scheduleFetchers(eventId);
       void reader.refresh<Bookmark>('bookmarks', eventId, bookmarkFetcher(eventId));
+      void reader.refresh<SessionFeedback>('sessionFeedback', eventId, feedbackFetcher(eventId));
       const [tracks, rooms, sessionTypes, speakers, sessions, sessionSpeakers] = await Promise.all([
         reader.refresh<Track>('tracks', eventId, f.tracks),
         reader.refresh<Room>('rooms', eventId, f.rooms),
