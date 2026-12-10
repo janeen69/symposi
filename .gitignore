@@ -31,3 +31,5 @@ apps/*/src/environments/environment.local.ts
 # Playwright
 test-results/
 playwright-report/
+.vercel
+.env*
